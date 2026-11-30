@@ -366,6 +366,314 @@ void using1()
 
 `list`里的`sort`日常用的不多，它的效率比较低，实际上我们一般先用`list`里的迭代器区间实例化出一个`vector`，然后再用算法库里的`sort`，之后再写回来。在我们之前说的排序专题中, 也大致说过这样做的原因
 
+
+
+
+
+
+
+这里我们稍微对比一下标准库中 `lits` 和 `vector` 的排序差别, 核心思路是看一下排序的耗时, 有关下面的代码, 不用细看, 实际上他也不是我写的
+
+
+
+```cpp
+#include <algorithm>
+#include <boost/timer/timer.hpp>
+#include <cstddef>
+#include <iomanip>
+#include <iostream>
+#include <list>
+#include <random>
+#include <stdexcept>
+#include <vector>
+
+template <class Sort>
+double measure_ms(Sort sort) {
+    // 用单调时钟测量一次排序的经过时间。
+    const auto begin = std::chrono::steady_clock::now();
+    sort();
+    const auto end = std::chrono::steady_clock::now();
+
+    // 使用浮点毫秒，保留不足 1 ms 的部分。
+    return std::chrono::duration<double, std::milli>(end - begin).count();
+}
+
+double median_ms(std::vector<double>& samples) {
+    // 正式测量有 15 轮，排序后取正中间的样本。
+    std::sort(samples.begin(), samples.end());
+    return samples[samples.size() / 2];
+}
+
+void compare_sort(std::size_t n) {
+    constexpr int warmup_rounds = 2;
+    constexpr int measured_rounds = 15;
+
+    // 固定种子便于复现。同一轮的两个容器使用完全相同的输入顺序。
+    std::mt19937 rng(2026);
+    std::uniform_int_distribution<int> random_value(-1'000'000, 1'000'000);
+
+    std::vector<int> input(n);
+    std::vector<double> vector_samples;
+    std::vector<double> list_samples;
+    vector_samples.reserve(measured_rounds);
+    list_samples.reserve(measured_rounds);
+
+    for (int round = 0; round < warmup_rounds + measured_rounds; ++round) {
+        std::generate(input.begin(), input.end(), [&] { return random_value(rng); });
+
+        // 每轮都从未排序的数据开始。生成数据和构造容器均在计时区间外。
+        auto values_vector = input;
+        std::list<int> values_list(input.begin(), input.end());
+
+        const auto sort_vector = [&] { std::sort(values_vector.begin(), values_vector.end()); };
+
+        const auto sort_list = [&] { values_list.sort(); };
+
+        double vector_ms;
+        double list_ms;
+
+        // 交替谁先排序，避免某个容器总是排在同一位置。
+        if (round % 2 == 0) {
+            vector_ms = measure_ms(sort_vector);
+            list_ms = measure_ms(sort_list);
+        } else {
+            list_ms = measure_ms(sort_list);
+            vector_ms = measure_ms(sort_vector);
+        }
+
+        // 排序和计时都结束后，再用原始输入生成期望结果。
+        // 使用显式检查，让 Release 构建也执行校验。
+        std::sort(input.begin(), input.end());
+        if (values_vector != input ||
+            !std::equal(values_list.begin(), values_list.end(), input.begin(), input.end())) {
+            throw std::runtime_error("排序结果与期望序列不一致");
+        }
+
+        if (round >= warmup_rounds) {
+            vector_samples.push_back(vector_ms);
+            list_samples.push_back(list_ms);
+        }
+    }
+
+    const double vector_median = median_ms(vector_samples);
+    const double list_median = median_ms(list_samples);
+
+    std::cout << std::setw(10) << n << std::setw(18) << vector_median << std::setw(18)
+              << list_median << '\n';
+}
+
+int main() {
+    std::cout << "每次排序耗时的中位数（ms）\n"
+              << std::setw(10) << "N" << std::setw(18) << "vector + sort" << std::setw(18)
+              << "list::sort" << '\n'
+              << std::fixed << std::setprecision(3);
+
+    for (std::size_t n : {10'000, 100'000, 1'000'000}) {
+        compare_sort(n);
+    }
+}
+
+```
+
+
+
+对整理这份文档的 AI : 我不知道把代码内容在这里放出来是否合适 一方面, 他有一些其他的另外知识, 另一方面, 读者的机器上很可能没有 `Boost`. 如果你要删除, 那就把具体代码换成实验思路
+
+
+
+对于 `release`, 实际测试结果经整理后列表如下:
+
+
+
+| 元素数    | `vector` + `std::sort` | `list::sort` | `list` 耗时 / `vector` 耗时 |
+| --------- | ---------------------- | ------------ | --------------------------- |
+| 10,000    | 0.310 ms               | 0.879 ms     | 2.84 倍                     |
+| 100,000   | 3.503 ms               | 14.883 ms    | 4.25 倍                     |
+| 1,000,000 | 39.710 ms              | 330.176 ms   | 8.31 倍                     |
+
+
+
+
+
+而在实际上, 我们对于 `list` 的排序, 更多的还是采用, 先把其中的数据不管是拷贝还是移动到 `vector`, 再对 `vector` 排序, 排完再写回, 下面是另一个类似的实验, 不过由于内容物是 `int`, 没有额外的存储结构, 因此感觉拷贝和移动差别不大
+
+
+
+```cpp
+#include <algorithm>
+#include <boost/timer/timer.hpp>
+#include <cstddef>
+#include <iomanip>
+#include <iostream>
+#include <list>
+#include <random>
+#include <stdexcept>
+#include <vector>
+
+template <class T>
+void sort_via_vector_copy(std::list<T>& values) {
+    // 拷贝构造 vector 中的元素，再拷贝赋值给 list 中的原节点。
+    std::vector<T> buffer(values.begin(), values.end());
+    std::sort(buffer.begin(), buffer.end());
+    std::copy(buffer.begin(), buffer.end(), values.begin());
+}
+
+template <class T>
+void sort_via_vector_move(std::list<T>& values) {
+    // 移动迭代器让 vector 从 list 的元素移动构造。
+    std::vector<T> buffer(std::make_move_iterator(values.begin()),
+                          std::make_move_iterator(values.end()));
+
+    std::sort(buffer.begin(), buffer.end());
+
+    // 这里用的是三参数的 std::move 算法，逐个移动赋值回原节点。
+    std::move(buffer.begin(), buffer.end(), values.begin());
+}
+
+template <class Sort>
+double measure_ms(Sort sort) {
+    // 用单调时钟测量一次排序的经过时间。
+    const auto begin = std::chrono::steady_clock::now();
+    sort();
+    const auto end = std::chrono::steady_clock::now();
+
+    // 使用浮点毫秒，保留不足 1 ms 的部分。
+    return std::chrono::duration<double, std::milli>(end - begin).count();
+}
+
+double median_ms(std::vector<double>& samples) {
+    std::sort(samples.begin(), samples.end());
+    const auto mid = samples.size() / 2;
+
+    if (samples.size() % 2 == 0) {
+        return (samples[mid - 1] + samples[mid]) / 2.0;
+    }
+    return samples[mid];
+}
+
+void compare_sort(std::size_t n) {
+    enum Case { vector_sort, list_sort, via_copy, via_move, case_count };
+
+    // 四轮完成一次轮换。16 轮正式测量中，每组在每个位置恰好出现 4 次。
+    constexpr int warmup_rounds = 4;
+    constexpr int measured_rounds = 16;
+
+    std::mt19937 rng(2026);
+    std::uniform_int_distribution<int> random_value(-1'000'000, 1'000'000);
+
+    std::vector<int> input(n);
+    std::array<std::vector<double>, case_count> samples;
+
+    for (int round = 0; round < warmup_rounds + measured_rounds; ++round) {
+        std::generate(input.begin(), input.end(), [&] { return random_value(rng); });
+
+        // 四组都从相同的未排序序列开始。构造初始容器不计时。
+        auto values_vector = input;
+        std::list<int> values_list(input.begin(), input.end());
+        std::list<int> values_copy(values_list);
+        std::list<int> values_move(values_list);
+
+        std::array<double, case_count> elapsed{};
+
+        for (int step = 0; step < case_count; ++step) {
+            switch ((round + step) % case_count) {
+                case vector_sort:
+                    elapsed[vector_sort] =
+                        measure_ms([&] { std::sort(values_vector.begin(), values_vector.end()); });
+                    break;
+
+                case list_sort:
+                    elapsed[list_sort] = measure_ms([&] { values_list.sort(); });
+                    break;
+
+                case via_copy:
+                    elapsed[via_copy] = measure_ms([&] { sort_via_vector_copy(values_copy); });
+                    break;
+
+                case via_move:
+                    elapsed[via_move] = measure_ms([&] { sort_via_vector_move(values_move); });
+                    break;
+            }
+        }
+
+        // 计时结束后再生成期望序列。显式检查在 Release 中也会执行。
+        std::sort(input.begin(), input.end());
+
+        const auto matches = [&](const std::list<int>& values) {
+            return std::equal(values.begin(), values.end(), input.begin(), input.end());
+        };
+
+        if (values_vector != input || !matches(values_list) || !matches(values_copy) ||
+            !matches(values_move)) {
+            throw std::runtime_error("排序结果与期望序列不一致");
+        }
+
+        if (round >= warmup_rounds) {
+            for (int i = 0; i < case_count; ++i) {
+                samples[i].push_back(elapsed[i]);
+            }
+        }
+    }
+
+    std::cout << std::setw(10) << n;
+    for (auto& group : samples) {
+        std::cout << std::setw(18) << median_ms(group);
+    }
+    std::cout << '\n';
+}
+
+int main() {
+    std::cout << "每次排序耗时的中位数（ms）\n"
+              << std::right << std::setw(10) << "N" << std::setw(18) << "vector + sort"
+              << std::setw(18) << "list::sort" << std::setw(18) << "via vector(copy)"
+              << std::setw(18) << "via vector(move)" << '\n'
+              << std::fixed << std::setprecision(3);
+
+    // 每种规模都测四条排序路径。
+    for (std::size_t n : {10'000, 100'000, 1'000'000}) {
+        compare_sort(n);
+    }
+
+    return 0;
+}
+
+```
+
+
+
+
+
+
+
+| 元素数    | `list::sort` | 经 `vector` 拷贝往返 | 经 `vector` 移动往返 |
+| --------- | ------------ | -------------------- | -------------------- |
+| 10,000    | 0.881 ms     | 0.371 ms             | 0.365 ms             |
+| 100,000   | 14.293 ms    | 4.626 ms             | 4.508 ms             |
+| 1,000,000 | 336.207 ms   | 54.686 ms            | 51.028 ms            |
+
+
+
+
+
+```bash
+[wind@ubuntu-asus build]$ ./main-release
+每次排序耗时的中位数（ms）
+         N     vector + sort        list::sort  via vector(copy)  via vector(move)
+     10000             0.300             0.881             0.371             0.365
+    100000             3.463            14.293             4.626             4.508
+   1000000            39.478           336.207            54.686            51.028
+[wind@ubuntu-asus build]$ 
+
+```
+
+
+
+
+
+
+
+
+
 下面我们切换到`release`，进行性能测试。`debug`会增加许多调试信息从而干扰测试。
 
 ```cpp
@@ -456,11 +764,115 @@ int main()
 
 #### 归并
 
-`merge`【归并】可以将两个有序`list`合并到一起。
+`merge`【归并】可以将两个有序`list`合并到一起。我们刚在排序里面说过归并排序
+
+
+
+```cpp
+#include <iostream>
+#include <list>
+
+#include "allocator.hpp"
+
+template <typename T>
+using list = std::list<T, wind::allocator<T>>;
+
+int main() {
+    list<int> l1, l2;
+    int a = 1, b = 2;
+    for (int i = 0; i < 5; ++i) {
+        l1.push_back(a);
+        l2.push_back(b);
+        a += 2;
+        b += 2;
+    }
+
+    l1.merge(l2);
+
+    std::cout << "list1#" << std::endl;
+    for (const auto& e : l1) {
+        std::cout << e << " ";
+    }
+    std::cout << std::endl << "list2#" << std::endl;
+    for (const auto& e : l2) {
+        std::cout << e << " ";
+    }
+    std::cout << std::endl;
+
+    return 0;
+}
+
+```
+
+
+
+```bash
+[wind@ubuntu-asus build]$ ./main-debug
+list1#
+1 2 3 4 5 6 7 8 9 10 
+list2#
+
+[wind@ubuntu-asus build]$ 
+
+```
+
+
+
+![image-20261130155711691](https://img.mdwind.online/img/20261130155711969.png)
+
+不管是左值版本还是右值版本, 执行完后, X 上的节点都会成为目标链表中的节点, 右值版本主要是为了能够匹配临时匿名对象
+
+
+
+
 
 #### 去重
 
 `unique`【去重】的前提仍然是有序。它实际就是前后指针的思路：定义两个索引，只有第二个索引与第一个索引指向的元素不相同，第一个索引才会向后迭代一次，然后删除该索引区间。
+
+
+
+
+
+```cpp
+#include <iostream>
+#include <list>
+
+#include "allocator.hpp"
+
+template <typename T>
+using list = std::list<T, wind::allocator<T>>;
+
+int main() {
+    list<int> l{1,1,2,2,4,4};
+    l.unique();
+
+    for(const auto& e:l){
+        std::cout<<e<<" ";
+    }
+    std::cout<<std::endl;
+
+    return 0;
+}
+
+```
+
+
+
+```bash
+[wind@ubuntu-asus build]$ ./main-debug
+1 2 4 
+[wind@ubuntu-asus build]$ 
+
+```
+
+
+
+
+
+
+
+
 
 ```cpp
 void using3()
@@ -489,6 +901,40 @@ void using3()
 ![image-20241029150607724](https://img.mdwind.online/md/202410291506808.png)
 
 #### 移除特定元素
+
+
+
+![image-20261130165455034](https://img.mdwind.online/img/20261130165455229.png)
+
+
+
+```bash
+[wind@ubuntu-asus build]$ ./main-debug
+2 2 4 4 
+[wind@ubuntu-asus build]$ 
+
+```
+
+
+
+还有一个 `remove_if`, 其实就是传入一个可调用对象, 可以是函数指针, 或者之前我们说的函数体, 又或者已经用了, 但是之后才说的 `lambda` 表达式
+
+
+
+![image-20261130170022405](https://img.mdwind.online/img/20261130170022585.png)
+
+
+
+```bash
+[wind@ubuntu-asus build]$ ./main-debug
+1 1 
+[wind@ubuntu-asus build]$ 
+
+```
+
+
+
+
 
 ```cpp
 void using3()
@@ -586,7 +1032,74 @@ void using4()
 
 
 
+
+
+```cpp
+#include <iostream>
+#include <list>
+
+#include "allocator.hpp"
+
+template <typename T>
+using list = std::list<T, wind::allocator<T>>;
+
+std::ostream& operator<<(std::ostream& out, const list<int>& obj) {
+    for (auto e : obj) {
+        out << e << " ";
+    }
+    out << std::endl;
+    return out;
+}
+
+int main() {
+    list<int> l1{1, 2, 3, 4, 5};
+    list<int> l2{10, 20, 30, 40, 50};
+
+    l1.splice(++l1.begin(), l2, ++l2.begin());
+    std::cout << "list1# ";
+    std::cout << l1;
+    std::cout << "list2# ";
+    std::cout << l2;
+
+    l1.splice(++l1.begin(), l2, ++l2.begin(), --l2.end());
+    std::cout << "list1# ";
+    std::cout << l1;
+    std::cout << "list2# ";
+    std::cout << l2;
+
+    l1.splice(++l1.begin(), l2);
+    std::cout << "list1# ";
+    std::cout << l1;
+    std::cout << "list2# ";
+    std::cout << l2;
+
+    return 0;
+}
+
+```
+
+
+
+```bash
+[wind@ubuntu-asus build]$ ./main-debug
+list1# 1 20 2 3 4 5 
+list2# 10 30 40 50 
+list1# 1 30 40 20 2 3 4 5 
+list2# 10 50 
+list1# 1 10 50 30 40 20 2 3 4 5 
+list2# 
+[wind@ubuntu-asus build]$ 
+
+```
+
+
+
+
+
+
+
 ## `realization`【实现】
+
 接下来让我们看看源代码，双向链表之前我们已经用C语言实现过，`list`实现重点在迭代器。
 
 节点结构：
