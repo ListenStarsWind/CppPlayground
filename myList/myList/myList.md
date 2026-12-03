@@ -1122,6 +1122,512 @@ list2#
 
 -------------
 
+在写之前, 我们先看一看下面的图, 他代表了实现链表的三种思路
+
+
+
+![image-20261130215306155](https://img.mdwind.online/img/20261130215306388.png)
+
+
+
+前面我们已经知道，双向带头循环链表需要一个哨兵。空表时，哨兵的 `prev` 和 `next` 都指向自己。现在要把这个结构写成 C++，还有一个问题：**这两个指针究竟指向什么？**
+
+最直接的做法，是把元素 `T`、前驱指针和后继指针都放在同一个 `node` 里。哨兵也用 `node`，这样沿着链表走到哪里，手里拿到的都是 `node*`。取元素时，直接访问节点的数据成员就行。问题也出在这里：既然哨兵和数据节点是同一个类型，构造哨兵时就得一起构造它里面的 `T`。假如 `T` 是一个必须传入任务编号才能构造的 `Job`，那么按这种写法，光是创建一个空的 `list<Job>`，就会遇到 `Job` 无法默认构造的问题。
+
+再想一下，哨兵究竟需要哪些成员？它要能接到首尾，还要充当遍历的终点，这两件事只用得上 `prev` 和 `next`。因此，我们可以把这两个指针提出来，组成一个 `link`。**哨兵直接用 `link`，数据节点则把 `link` 作为自己的一个成员**，再另外保存一个 `T`。现在两边仍然能连成一圈，只是箭头的落点变了。比如从哨兵走到第一个数据节点，拿到的是那个节点里 `links` 成员的地址。
+
+这又带来一个问题：沿着 `next` 拿到 `link*` 以后，怎样读到外层节点里的 `T`？我们这版的做法，是在每个数据节点的 `link` 里保存一个 `owner`，让它指回所在的 `node`。沿链遍历用 `prev` 和 `next`，读元素时再通过 `owner` 回到外层。哨兵独立存在，没有所属的数据节点，所以它的 `owner` 是 `nullptr`。
+
+把这个思路再往前推一步，就能接上 Linux 进程管理里的例子。既然链接可以嵌进一个对象，一个对象也可以嵌入**多组链接**。比如，`task_struct` 通过 `tasks` 参与进程链表，又可以通过 `sibling` 挂到父进程的子进程链表上。沿 `tasks.next` 走一步，拿到的是另一个进程描述符里的 `tasks` 成员地址。内核知道外层类型和成员名，就能用 `container_of` 按成员偏移找回整个 `task_struct`。到这里再回头看图，第二行和第三行的箭头其实落在同一种地方：**对象内部的链接成员**。变化的是对象怎样参与链表，以及拿到成员地址以后，怎样找回外层对象。 [Linux 内核链表文档](https://docs.kernel.org/core-api/list.html) · [进程遍历源码](https://github.com/torvalds/linux/blob/master/include/linux/sched/signal.h)
+
+
+
+Linux 能按偏移找回进程描述符，是因为这里的外层类型和成员都知道。拿到的是 `task_struct` 里的 `tasks`，内核就按当前构建中这个成员的偏移往回找，无须在每个链接里再存一个指针。
+
+回到我们要写的 `list<T>`，情况就不同了。`T` 由使用者传进来。即使我们把 `links` 放在 `node` 的第一个成员位置，C++ 也没有保证对任意 `T` 都能把 `link*` 直接转回 `node*`。在自己的机器上试了几个类型都能跑，只能说明这几个例子在当前构建里恰好能用。所以我们给 `link` 多存一个 `owner`，用一个指针的空间换来直接取回外层节点的办法。
+
+跨机器传数据时，也要先问一句：对面的程序知道这些字节该怎么解释吗？例如，两边可能采用不同的字节序，结构体成员之间也可能有不同的填充。我们通常会约定传哪些字段、每个字段占几个字节、按什么顺序编码，再由接收方按约定还原数据。内核里的成员偏移依赖当前程序知道对象怎样布局，通信协议则需要两边事先约定字节的含义。
+
+
+
+
+
+说多了, 接下来写节点了
+
+
+
+
+
+```cpp
+#pragma once
+
+#include <utility>
+
+namespace wind {
+// 前置说明 使得 link 可以使用 node 的指针
+template <class T>
+struct node;
+
+template <class T>
+struct link {
+    link<T>* prev = nullptr;
+    link<T>* next = nullptr;
+    node<T>* owner = nullptr;
+};
+
+template <class T>
+struct node {
+    link<T> links{nullptr, nullptr, this};
+    T value;
+
+    node(const T& value) : value(value) {}
+    node(T&& value) : value(std::move(value)) {}
+    node(const node&) = delete;
+    node(node&&) = delete;
+    node& operator=(const node&) = delete;
+    node& operator=(node&&) = delete;
+};
+}  // namespace wind
+
+```
+
+
+
+
+
+这段代码可以用，但写到这里，我自己觉得有点别扭。`node<T>` 写成模板很自然，因为它要存一个 `T`。可 `prev` 和 `next` 只是接线，本来跟 `T` 没什么关系。现在为了让 `owner` 指回外层节点，并且保留 `node<T>*` 这个类型，我们又把 `link` 也写成了模板。绕了一圈，原本只负责接线的东西也得知道元素是什么类型。
+
+我原本打算到后面的章节再讲继承。不过重新看了一下，这里只需要用到继承的一小部分，用它把节点结构写清楚，我觉得可以接受。我们先让数据节点继承链接类型：
+
+```cpp
+struct link {
+    link* prev = nullptr;
+    link* next = nullptr;
+};
+
+template <class T>
+struct node : public link {
+    T value;
+
+    explicit node(const T& value) : value(value) {}
+    explicit node(T&& value) : value(std::move(value)) {}
+};
+```
+
+一个 `node<T>` 对象里面有一个 `link` **基类子对象**。所以接链时，可以直接把 `node<T>*` 交给 `link*`，它会指向这个链接部分。等迭代器要读取元素时，如果我们已经知道当前位置是某个 `node<T>` 的链接部分，就可以用 `static_cast<node<T>*>(current)` 回到完整节点。换成引用也是同样的道理：`node<T>&` 能绑定到 `link&`，而 `static_cast<node<T>&>` 要求这个 `link&` 确实引用着 `node<T>` 的基类部分。 [C++ 工作草案 `static_cast`](https://eel.is/c++draft/expr.static.cast)
+
+这里要特别留意哨兵。哨兵本身就是一个独立的 `link`，外面没有套着 `node<T>`，所以走到它时只能把它当作遍历终点。这样一来，**遍历始终只用 `link\*`，取值才回到 `node<T>`**。`link` 可以保持为普通类型，`owner` 也就可以去掉了。
+
+
+
+我在节点的构造函数前加上 `explicit`，是为了主动禁止编译器把一个元素值自动转换成节点。比如，传进去一个整数，如果接口需要的是节点，编译器就会报错。确实要创建节点时，我们就明确写出 `node<int>{42}`。这样，哪里只是传值、哪里会创建节点，从调用处就能看出来，也更不容易误用。
+
+
+
+
+
+关于 `list` 本身对于 T 的约束, 目前在我们的实现中是这样的: 他必须是对象, 这个应该好理解, 比如什么 void , 引用, 或者函数类型本身就不应该参与匹配, 接下来他不能使原生数组--因为C++需要兼容C, 所有有所谓的原生数组, 比如 `int arr[5]`, 问题在于这些原生数组们是不支持直接赋值, 拷贝, 等一些对象所都具备的特性的--而这些特性又是写数据结构必须用到的
+
+
+
+不过, 如果看标准库的话, 他们还多了两个约束:  这两个约束都主要是因为空间配置器而写的, 一是不能加 const, 这是因为早期空间配置器有个叫作 `address` 的两个重载函数, 专门用来取地址, 一个重载函数的参数类型是 `T&`, 另一个是 `const T&`, 问题在于, 如果 T 本身就带 const(我们假设T就是 const type), 多余的 const 会被消去, 因而不管是 `T&`, 又或者 `const T&`, 最后得到的都是 `const type&`, 那就构不成重载了, 这就很奇怪, 标准微软会当时有两个选择, 1是专门写一个针对于 T = const type的特化  2. 就直接把 const 排除空间配置器的模板类型参数中, 显然他们选了后者, 原因也比较清晰: 就一般逻辑而言, 容器中的元素可以重新赋值是很正常的, 没必要特意搞一个 const 特化, 不过后来, `address`这个重载函数被舍弃了, 所以实际上也是可以加 const 了, 但是不加 const 的这种约束, 被作为一种习惯, 被保留了下来.
+
+
+
+另一个约束是不加 `volatile`, `volatile`是什么:   平时我们在代码里连续读两次同一个变量，编译器不一定会生成两次读取。如果它能判断两次读取之间这个值没变，就可以直接沿用第一次读到的结果。
+
+
+
+但对于下面的这份代码来说, 其中的循环只是检查标记位, 并没有进行写, 如果不加上 `volatile`, 由于初始是 false, 他在局部上有看不出来标记位会被改写, 因此, 无论是出于分级缓存还是编译器优化的考虑, 循环条件就会被视为恒真, 从而一直循环, 当然, 实际的终端代码, 比这要复杂得多, 这里只是稍微写一下帮助理解
+
+
+
+```cpp 
+volatile bool interrupt_flag = false;
+
+// 中断处理程序：由平台的中断机制调用
+void interrupt_handler() {
+    interrupt_flag = true;
+}
+
+int main() {
+    // 等待中断发生
+    while (!interrupt_flag) {
+        // 持续检查标志位
+    }
+
+    // 中断发生后，继续执行后续代码
+}
+```
+
+
+
+**以后讲到 Linux 的中断时，我们会遇到这样的情况。** 一段代码执行到一半，处理器可以暂停它，转去执行中断处理程序。如果中断处理程序更新了一个标志位，原来的代码恢复执行后，再读这个标志位就可能读到新值。硬件状态寄存器也是类似的情况，程序没有写它，设备却可能已经更新了它。
+
+
+
+这时候，`volatile` 就是在告诉编译器：**我在这里写了一次读取，这次读取本身就有意义，要保留下来。** 写入也是一样。比如向设备寄存器写入一条命令，即使后面的代码再也没有读取这个寄存器，设备也可能根据这次写入执行操作。
+
+
+
+
+
+
+
+和 vector 类似, 我们先写类型接口
+
+
+
+```cpp
+template <class T, class Alloc = wind::allocator<T>>
+    requires(std::is_object_v<T> && !std::is_array_v<T>)
+class list {
+   public:
+    using value_type = T;
+    using allocator_type = Alloc;
+
+   private:
+    using allocator_traits_type = wind::allocator_traits<allocator_type>;
+    using node_type = wind::node<value_type>;
+    using link_type = wind::link;
+    using node_allocator_type = typename allocator_traits_type::template rebind_alloc<node_type>;
+    using node_allocator_traits_type =
+        typename allocator_traits_type::template rebind_traits<node_type>;
+    using self_type = list<value_type, allocator_type>;
+
+    static_assert(std::is_same_v<value_type, typename allocator_traits_type::value_type>,
+                  "wind::list: allocator_traits value_type must match T");
+
+   public:
+    using reference = value_type&;
+    using const_reference = const value_type&;
+    using pointer = typename allocator_traits_type::pointer;
+    using const_pointer = typename allocator_traits_type::const_pointer;
+    using difference_type = typename allocator_traits_type::difference_type;
+    using size_type = typename allocator_traits_type::size_type;
+    
+    private:
+    link_type _head;
+    size_type _size = 0;
+    node_allocator_type _alloc;
+};
+```
+
+
+
+和之前的 vector 基本类似. 不过有两大不同:
+
+
+
+首先可以看到, list 还有一个重绑定的环节(rebind), 尽管我们要存储的数据实际上只有 T , 但是为了能维护好各个 T 之间的关系, 使得他们具有链表结构, 我们需要把 T 放到节点里, 所以实际上对于 T 的管理是通过对于节点进行管理而简洁完成的, 为了避免再通过常规接口实例化的后 节点空间配置器及其适配器 与 T 不相容, 因此我们这里使用了原先 T 适配器提供的重绑定接口, 他可以尽可能保留原先 T 空间配置器以及适配器的种种参数, 尽力确保他们之间能兼容.
+
+
+
+还有一点, 这里我们还没写迭代器, 链表不像 vector , 他的迭代器需要另外专门实现
+
+
+
+
+
+
+
+接下来我们来确定 list 的私有成员变量, 在这里, 我们准备了三个: 哨兵位本身, 有效元素个数, 节点空间配置器.  从理论上来说, 我们对于有效元素个数的查询, 是通过遍历节点的方式实现的, 但实际上, C++20 规定 size 接口应该具有常数的时间复杂度, 因此, 在这里, 我们专门准备一个对应的私有成员变量, 当然, 像之前那样, 实际上第一次模拟实现, 为了方便一些, 完全可以不用配置器这一套, 那样的话, 就不需要空间配置器对象了
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### 接口的实现顺序
+
+在实现 `vector` 时，我们曾经想先写指定位置的 `insert`，再用它带出其他接口。后来写到 `resize` 才发现，增长时的默认构造和填充值构造本来可以先分别理清。这次写 `list`，我们先让空表和首尾操作跑通，再处理大小调整，最后把插入和删除扩展到任意位置。
+
+| 顺序 | 公开接口                                                     | 实现思路                                                     |
+| ---- | ------------------------------------------------------------ | ------------------------------------------------------------ |
+| 1    | `list()`、`list(const Alloc&)`、`empty()`、`size()`、`max_size()`、`get_allocator()` | 先建立空表，再通过公开接口观察链表的状态和所用的配置器。     |
+| 2    | `~list()`、`clear()`、`emplace_back(args...)`、`pop_back()`  | 先走通一条最短的路径。创建空表，从尾部加入一个元素，再删掉它，确认链表能回到空表。 |
+| 3    | `front()`、`back()`、`push_back(value)`、`emplace_front(args...)`、`push_front(value)`、`pop_front()` | 尾部操作跑通后，再补齐首尾访问和头部增删。`push_front` 和 `push_back` 都分别提供左值和右值重载。 |
+| 4    | `resize(n)`、`resize(n, value)`                              | 两个版本在缩小时都从尾部删除元素。增长时，前者无参构造新元素，后者用 `value` 构造新元素。 |
+| 5    | `begin()`、`end()`、`cbegin()`、`cend()`，再到 `rbegin()`、`rend()`、`crbegin()`、`crend()` | 从这里开始实现普通和常量双向迭代器。先确定从 `begin()` 到 `end()` 怎样遍历，再补上反向遍历。 |
+| 6    | `emplace(pos, args...)`、`insert(pos, value)`、`erase(pos)`  | 有了迭代器，就可以指定操作位置。先处理单个元素，并确认 `erase(pos)` 返回被删元素原来的后继位置。 |
+| 7    | `insert(pos, count, value)`、`insert(pos, first, last)`、`insert(pos, {…})`、`erase(first, last)` | 单元素版本跑通后，再把插入和删除扩展到多个元素。             |
+| 8    | `list(n)`、`list(n, value)`、`list(first, last)`、`list({…})` | 大小调整和区间操作已经有了，再来处理构造时一次放入多个元素。带配置器参数的版本也在这里一起考虑。 |
+| 9    | 拷贝构造、拷贝赋值、`assign(count, value)`、`assign(first, last)`、`assign({…})`、初始化列表赋值 | 先看怎样从已有序列构造一条新链表，再看怎样替换一条已有链表的内容。 |
+| 10   | `swap()`、移动构造、移动赋值                                 | 这几项都涉及整条链的转移。实现时要一起考虑配置器，以及转移之后首尾节点应该接到哪个哨兵上。 |
+| 11   | `remove()`、`remove_if()`、`unique()`、`reverse()`           | 遍历和删除已经能用了，接下来就可以处理按值删除、按条件删除、去除相邻重复元素和反转链表。 |
+| 12   | `splice()`、`merge()`、`sort()`                              | 先看怎样转移节点，再看怎样把两条有序链表归并起来。如果排序也采用归并思路，就可以沿着这条线继续推导。 |
+
+先做到 `resize`，我们就能在引入迭代器之前检查空表、单元素链表以及增长和缩小的行为。等这些情况都跑通，再用迭代器把操作位置从首尾扩展到链表中的任意位置。
+
+
+
+另外, 要注意的是, 上表中的一些接口, 可能会出于某些原因, 比如有类似接口可以替代其功能, 又或者实现逻辑类似, 还有涉及到之后说的一些东西, 比如 emplace 基于完美转发的原地构造什么的, 那我们可能就会有意略过. 另外, 这些公开接口背后可能也存在对应的起着辅助作用的私有接口, 我们遇到再具体去说
+
+
+
+
+
+接下来我们写那两个最开始的 list 接口, 不过在此之前, 我们先去补一下 link 的成员函数, 我们可以用左值的形式返回, 从而让对于 prev 和 next 的读写更加形象
+
+
+
+```cpp
+class link {
+   public:
+    link*& prev() noexcept {
+        return _prev;
+    }
+    link*& next() noexcept {
+        return _next;
+    }
+
+    const link* prev() const noexcept {
+        return _prev;
+    }
+    const link* next() const noexcept {
+        return _next;
+    }
+
+   private:
+    link* _prev = nullptr;
+    link* _next = nullptr;
+};
+```
+
+
+
+
+
+在修改完 link 之后， 我们写两个基本的构造函数， 一个是指定空间配置器的， 另一个是默认无参构造
+
+
+
+```cpp
+ explicit list(const allocator_type& alloc) : _alloc(alloc) {
+        _head.prev() = &_head;
+        _head.next() = &_head;
+    }
+
+    list() : list(allocator_type{}) {}
+```
+
+
+
+
+
+我们这里对于无参的默认构造函数实际上采用委托构造模式， 直接复用指定空间配置器的版本.... 当然这里的空间配置器实际上并不重要， 不过有关空间配置器的还有一个问题， 这个问题你们实际上不需要管， 但我要说一下， 否则代码看起来可能会非常怪异： 我们可以想到， 尽管我们之前写了 T 的空间配置器类型， 但实际上， 我们对于 T 的管理都是通过管理节点来间接进行的（从私有成员上也能看出来）.... 所以我们实际上使用的空间配置器应该是 `node_allocator_type`， 但我们这里输入的实际上还是 `allocator_type`， 这并非是我们的代码出现了差错， 同样的， 为了让 T 和节点的空间配置器能够相互兼容， 在构造节点的空间配置器对象时， 我们可能也需要依赖于原有的 T 空间配置器对象的内部状态， 因此除了重绑定这种类型方面的之外， 空间配置器实际上还支持一种特殊的构造函数--跨类型转换构造函数
+
+
+
+```cpp
+template <class U>
+        requires(!std::same_as<T, U>)
+    allocator(const allocator<U>&) noexcept {}
+
+```
+
+不过我这个空间配置器是基于标准库的无状态空间配置器模拟实现的， 所以这里我并没有利用输入的另一个类型实例中的某些私有状态， 但如果是有状态的， 比如什么内存池， 他就可能会用到这个输入对象的私有成员， 从而确保他们之间能相互兼容。
+
+
+
+在处理完私有成员之后， 我们让当前的空链表处于 head 自指的状态
+
+
+
+然后我们依据之前的规划再写一些小东西
+
+
+
+```cpp
+   size_type size() const noexcept {
+        return _size;
+    }
+
+    [[nodiscard]] bool empty() const noexcept {
+        return size() == 0;
+    }
+
+    size_type max_size() const noexcept {
+        return node_allocator_traits_type::max_size(_alloc);
+    }
+
+    allocator_type get_allocator() const noexcept {
+        return allocator_type(_alloc);
+    }
+```
+
+
+
+当然我们这里写的比较规范-- 我们有不抛异常保证（noexcept）， 还有 `[[nodiscard]]`（这是给编译器看的， 意思是建议编译器对于用户不接受返回值的行为进行警告： 容器空不空还是挺重要的， 他会让执行逻辑走到不同的分支， 所以从逻辑上来说， 既然你调用了 empty, 理论上就应该注意他的返回值， 注意容器有没有空）,但对于初学者来说， 这属于锦上添花的部分， 并不是一定要在意的
+
+ const 倒不能省， 从逻辑上来说， 这些都是读操作， 所以 const 很正常， 从实际使用来说， 不给 const ， const 对象调用不了他们。
+
+
+
+后两个接口倒可以发散发散。 这里的 max_size 写法我们应该再 vector 那里做过， 首先对于最大容量的硬性限制是 C/C++ 的特性或者在某些场景称之为“缺陷”， 类型是具有范围的， 不管怎么样， 空间配置器需要确保这个输入的请求参数不会再空间配置器具体的函数逻辑中溢出， 另一个限制则是可能是那些有状态空间配置器的状态所限制的， 尽管不知道具体是为什么， 但是这个内存池可能只能放得下100个元素， 那这里我们当然要尊重他的限制， 这里我们调用的是适配器的静态方法， 适配器顾名思义， 是用来适配的， 他可能会直接复用空间配置器的最大数目接口（如果有的话）， 实在没有他就当作默认， 也就是默认的硬性限制， 这个类型中的最大值。
+
+不过和 vector 一样， 这里的最大数目， 实际上没有多少参考价值。 因为还需要考虑的是当前运行平台的实际情况， 他到底还有多少资源可以供我们支配， 
+
+
+
+ 对于 get_allocator 来说， 返回的是 T 的空间配置器对象， 采用的仍旧是跨类型转换构造函数， 不过和之前的方向是逆着的。
+
+
+
+接下来我打算写两个私有的方法， 他们分别负责构造出一个指定 T 构造参数的节点， 以及释放指定的节点， 不考虑链接属性
+
+
+
+```cpp
+ private:
+    template <class... Args>
+    node_type* create_node(Args&&... args) {
+        auto* p = node_allocator_traits_type::allocate(_alloc, 1);
+
+        try {
+            node_allocator_traits_type::construct(_alloc, p, std::forward<Args>(args)...);
+        } catch (...) {
+            // 节点构造失败，只需归还刚申请的存储。
+            node_allocator_traits_type::deallocate(_alloc, p, 1);
+            throw;
+        }
+
+        return p;
+    }
+
+    void destroy_node(node_type* p) noexcept {
+        // 调用方已经摘链。这里先销毁节点，再归还存储。
+        node_allocator_traits_type::destroy(_alloc, p);
+        node_allocator_traits_type::deallocate(_alloc, p, 1);
+    }
+```
+
+
+
+为了防止你们看不懂 create_node 的完美转发， 我这里再写一下不用完美转发的平替写法， 主要是两个方面， 一个是对于 T 的无参默认构造， 一个是拷贝构造... 完美转发的右值属性同样的， 因为没说， 我们也略过。 
+
+
+
+```cpp
+node_type* create_node()
+{
+    auto* p = node_allocator_traits_type::allocate(_alloc, 1);
+
+    try {
+        // 不传构造参数，调用 node()。
+        node_allocator_traits_type::construct(_alloc, p);
+    } catch (...) {
+        node_allocator_traits_type::deallocate(_alloc, p, 1);
+        throw;
+    }
+
+    return p;
+}
+
+node_type* create_node(const value_type& value)
+{
+    auto* p = node_allocator_traits_type::allocate(_alloc, 1);
+
+    try {
+        // 传入已有元素，拷贝构造节点里的 _value。
+        node_allocator_traits_type::construct(_alloc, p, value);
+    } catch (...) {
+        node_allocator_traits_type::deallocate(_alloc, p, 1);
+        throw;
+    }
+
+    return p;
+}
+```
+
+
+
+
+
+接下来我们看 emplace_back ， 他其实就是尾插， 但是用了完美转发， 更加灵活 还有 pop_back
+
+
+
+```cpp
+template <class... Args>
+    reference emplace_back(Args&&... args) {
+        auto* new_tail = create_node(std::forward<Args>(args)...);
+        link_type* old_tail = _head.prev();
+
+        new_tail->prev() = old_tail;
+        new_tail->next() = &_head;
+        old_tail->next() = new_tail;
+        _head.prev() = new_tail;
+        ++_size;
+
+        return new_tail->_value;
+    }
+
+    void pop_back() noexcept {
+        if (empty()) {
+            return;
+        }
+
+        auto* old_tail = static_cast<node_type*>(_head.prev());
+        link_type* new_tail = old_tail->prev();
+
+        new_tail->next() = &_head;
+        _head.prev() = new_tail;
+        --_size;
+
+        destroy_node(old_tail);
+    }
+```
+
+
+
+
+
+![尾插操作：有元素时插入新尾节点与空表插入第一个节点](https://img.mdwind.online/img/20261203165256666.png)
+
+
+
+显然， 插入一个节点的逻辑是非常自然的， 找到那个位置的前一个节点， 与后一个节点， 前一个节点后面连着新节点， 后一个节点前向链接新节点， 然后再把新节点的双向链接分别连接到前后两个节点。这里我们或许就能体会到哨兵位的作用，他给链表提供了一个稳定的基本结构， 使得我们的非常自然的想法也能应对于边界情况， 对于插入来说， 就是之前没有节点， 然后我们插入一个新节点， 自然逻辑也可以适用， 如果没有哨兵位， 我们就需要对边界条件进行特判， 逻辑会更加繁琐， 代码也不优雅。
+
+
+
+
+
+
+
+
+
+![尾删操作：删除普通尾节点与删除唯一节点后恢复空表](https://img.mdwind.online/img/20261203165256667.png)
+
+
+
+
+
+对于节点删除来说， 那就是找到这个节点的前向节点和后向节点，把他们连起来， 把中间节点释放掉。对了， 对于继承来说， 子类转为基类是完全受继承机制本身保证的， 可以直接隐形类型转换， 不过反过来需要确认那个地址或者引用真的是子类对象的地址， 按道理来说应该用 `dynamic_cast`， 在一定情况下， 该操作符会利用子类和基类之间的多态性来判断具体是什么类型， 只有真正的， 本身就是子类对象的索引， 才能把基类索引转成子类索引， （这是之后要学的）， 不过这里我们可以确认这里就是子类的节点索引， 所以我们就用 static_cast 了， 他不会进行额外的检查， 直接类型转换。
+
+
+
+
+
+然后再考虑一下 clear, 值得注意的是， 不同容器中的 clear 可能具有不同的含义， 对于 vector  来说就是将申请的那份连续的从空间配置器申请出来的空间， 上的对象给析构掉， 但依旧保留那个空间本身。 而对于 list 来说， 显然就不一样了， 
+
+
+
+
+
+
+
+
+
 好现在我们来写了
 
 首先，我们要先创建一个节点模板。然后，在`list`里通过`typedef`和模板实例化来使用这个节点模板。这样做的好处是，节点结构可以独立于`list`存在，因此这个节点模板也能被其他类似的容器使用。相比之下，内部类的耦合度就太高了。
