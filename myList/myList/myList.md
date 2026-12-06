@@ -1618,7 +1618,1185 @@ template <class... Args>
 
 
 
-然后再考虑一下 clear, 值得注意的是， 不同容器中的 clear 可能具有不同的含义， 对于 vector  来说就是将申请的那份连续的从空间配置器申请出来的空间， 上的对象给析构掉， 但依旧保留那个空间本身。 而对于 list 来说， 显然就不一样了， 
+然后再考虑一下 clear, 值得注意的是， 不同容器中的 clear 可能具有不同的含义， 对于 vector  来说就是将申请的那份连续的从空间配置器申请出来的空间， 上的对象给析构掉， 但依旧保留那个空间本身。 而对于 list 来说， 显然就不一样了， 显然, 他应该是让所有节点都 pop 出去.
+
+
+
+```cpp
+  void clear() noexcept {
+        while (!empty()) {
+            pop_back();
+        }
+    }
+```
+
+
+
+这样的话, 析构其实就直接调用清理就可以了
+
+```cpp
+ void clear() noexcept {
+        while (!empty()) {
+            pop_back();
+        }
+    }
+
+    ~list() {
+        clear();
+    }
+```
+
+
+
+对于开头的插入和删除, 还是相同的逻辑
+
+
+
+```cpp
+ template <class... Args>
+    reference emplace_front(Args&&... args) {
+        auto* new_front = create_node(std::forward<Args>(args)...);
+        link_type* old_front = _head.next();
+
+        new_front->prev() = &_head;
+        new_front->next() = old_front;
+        old_front->prev() = new_front;
+        _head.next() = new_front;
+        ++_size;
+
+        return new_front->_value;
+    }
+
+
+ void pop_front() noexcept {
+        if (empty()) {
+            return;
+        }
+
+        auto* old_front = static_cast<node_type*>(_head.next());
+        link_type* new_front = old_front->next();
+
+        new_front->prev() = &_head;
+        _head.next() = new_front;
+        --_size;
+
+        destroy_node(old_front);
+    }
+```
+
+
+
+有关首尾的引用也是直接写
+
+```cpp
+  reference front() {
+        if (empty()) {
+            throw std::out_of_range("wind::list::front: empty list");
+        }
+        return static_cast<node_type*>(_head.next())->_value;
+    }
+
+    const_reference front() const {
+        if (empty()) {
+            throw std::out_of_range("wind::list::front: empty list");
+        }
+        return static_cast<const node_type*>(_head.next())->_value;
+    }
+
+    reference back() {
+        if (empty()) {
+            throw std::out_of_range("wind::list::back: empty list");
+        }
+        return static_cast<node_type*>(_head.prev())->_value;
+    }
+
+    const_reference back() const {
+        if (empty()) {
+            throw std::out_of_range("wind::list::back: empty list");
+        }
+        return static_cast<const node_type*>(_head.prev())->_value;
+    }
+
+```
+
+
+
+当然对于你们来说, 应该写 push_back 和 push_front, emplace 原地构造是说保持所给的构造参数属性, 直接跑到最底下构造对象的地方, 从而避开中间造几个临时拷贝, 最后在使用拷贝构造的情况, push 就是你输入现成的 vaue_type 对象, 然后我在内部调用对应的拷贝构造或者移动构造函数进行构造. 如果写了话, push 系列直接复用 emplace 系列即可
+
+
+
+
+
+list 没有什么 resize , 上面的表有问题
+
+
+
+
+
+
+
+这样我们就要开始写 迭代器了. 我们知道迭代器有常迭代器和普通迭代器的区别, 但实际上, 他们的实现逻辑和写法都差不多, 只有访问权限有所差异, 们这里采用类模板的方式实现他们, 我们会在外层写一个专门 list_iterator , 有三个模板参数, 其中一个是非类型的布尔值, 省下两个分别是实际的 T 和与之对应的泛型指针. 
+
+
+
+在写之前想让我们讨论一下迭代器访问接口的返回值, 我们知道对于原生的指针来说, 有两种对其指向数据的访问方式, 第一种解释简单直接的解引用(*ptr), 第二种则是简洁引用, 是用于那些内部还有可公开访问成员的类型, 比如结构体, 假如有个结构体拥有 a, b 两个成员, 出了用(\*p).a 的方式来访问, 其实还可以通过 p->a 的方式来访问. 这意味着对于迭代器的访问接口, 我们要实现两种访问重载, 一种是operator\* 另一种是 operator->    , 然后, 再想一下, 对于原生指针解引用出来的是可以被赋值或者说修改的, 所以 opertaor\* 返回的是引用, 接下来的问题是operator-> 应该返回什么
+
+这里最大的问题是, 对于一个 T 来说, 我们也不知道, 其内部有没有可以公开访问的成员, 如果有又有多少, 成员叫作什么.为此, C++ 做出了特别的规定, opertoar-> 应该返回 T 的指针: 若T是结构体 {int a, int b;}, 对于 iterator->a 实际上会被编译器转变为 iterator.operator->()->a 的形式, 其中 iterator.operator() 会返回 T 的指针(当然这个指针有可能是自定义的, 但即使是自定义指针, 在当初实现T 的时候, 肯定也为这个自定义指针设计好了对应的-> 重载), 这样就可以拿到 a 了. 另外,等会实现我们还可以看到, 由于 node 是 link 的子类, 必须确保原来的指针就是 node , 才能将这个指针从link 向下转移到 node, 为了明确目目标类型, 我们还需要推出对应的节点指针类型.
+
+
+
+我稍微看了一下标准库对于迭代器的实现思路, 他们也是在外部独立实现一个模板 iterator, 但他们只有两个模板参数, 分别是引用类型和指针类型, 他们直接通过修改输入模板的参数类型来控制模板的访问接口权限. 但我们这里为什么非要上三个模板参数? 这是因为标准库的 T 是不能携带 CV 双属性的, 这个我们在刚开始讨论 list T 的模板约束就已经说过了, 但我们这里可以携带
+
+
+
+不过这随之而来带来了新的问题,对于标准库来说, 因为一开始就拒绝了 CV 这两个属性, 所以他们的 T 是纯净的, 我们举个例子, 比如用的就是 int , 那么再对迭代器模板实例化的过程中, 对于常迭代器使用 const int* 参数, 我们可以很容易分辨出来, 这个 const int* 中的 const 是在表示这是个常迭代器, 所以只能读访问, 不能写操作, 但对于我们的实现来说, 由于一开始没有拒绝 CV , 所以如果仍旧采用两个模板参数的方式, 我们就分不清, 这个输入的 const int* 到底是普通迭代器, 只是 T 是 const int , 还是是长迭代器, 原来的类型是 int , 为什么我这么在意原来的类型是什么? 这是因为公开初始类型是迭代器要负责提供的类型接口, 尽管实际上迭代器内部用不到, 但是迭代器的用户可能在外部需要这些类型.
+
+所以此处我们采用了三个模板参数. 
+
+
+
+![image-20261204134312639](https://img.mdwind.online/img/20261204134312819.png)
+
+
+
+
+
+接下来我们看具体实现要注意的语法点, 或者操作
+
+
+
+```cpp
+namespace detail {
+template <bool IsConst, class T, class VoidPtr>
+class list_iterator {
+   private:
+    using access_type = std::conditional_t<IsConst, const T, T>;
+    using node_type = wind::node<T>;
+    using link_pointer = std::conditional_t<IsConst, const wind::link*, wind::link*>;
+    using node_pointer = std::conditional_t<IsConst, const node_type*, node_type*>;
+
+   public:
+    using iterator_category = std::bidirectional_iterator_tag;
+    using value_type = T;
+    using difference_type = typename std::pointer_traits<VoidPtr>::difference_type;
+    using reference = access_type&;
+    using pointer = typename std::pointer_traits<VoidPtr>::template rebind<access_type>;
+
+   private:
+    link_pointer _current = nullptr;
+};
+}  // namespace detail
+```
+
+
+
+首先我们需要认识 std::conditional_t , 他是C++ 中的类型选择器, 第一个参数的布尔值为真, 返回第二个参数类型, 否则返回第三个参数类型. 对于访问类型的确定, 如果 IsConst 为真, 那么自然就是 const T , 否则就是 T , T本身带有 const 也没什么 , const const int 会被自动谁被 const int .
+
+对于节点类型, 主要是为了之后确定节点指针类型而服务的, 由于 T 就是 list 的 T , 所以 就直接拿 node 实例化即可.
+
+link 的指针类型是为了私有成员类型而服务的. 如果是常量迭代器, 在指针左边加 const , 表示指针指向内容只读, 但是指针本身的值可变
+
+节点的指针类型是为了之后写访问接口时提供转换的目标类型, 能把 link 转成 node, 从而范围其中的 value
+
+接下来是那些公开的类型接口, 对于`iterator_category`, 与其说是类型, 说是标签其实更好, 该标签是为了向外界说明自己到底是何种迭代器, 这里就是双向迭代器, 必然支持 ++ -- 操作. value_type 就是原来list 中使用的 T , 主要用途也是给使用者取用的, 迭代器内部实际上不用这个类型.  difference_type 直接用泛型指针的适配器取出, 引用就是正常的对于访问类型的引用, 而访问类型自己自带了 const (如果有的话), 所以其即可以是普通引用, 也可以是常引用.   对于范围用的指针, 用指针适配器进行重绑定, 重绑定就是把原来的那个类型换成范围类型, 而是对于自定义指针也适用, 比如一个例子, 如果泛型指针是 void* , 访问类型是 const int , 重绑定之后就是 const int* , 如果访问类型是 int , 那么重绑定之后就是int* 
+
+
+
+迭代器的成员是一个 link 指针, 除非这个迭代器是个 end(或者是空的), 否则迭代器都指向有效节点中的 link , 可以向下转化成 node , 这样就可以访问节点中的 value 了.
+
+
+
+接下来是构造函数, 这里我们准备了三个构造函数: 默认无参构造, 有参构造以及跨类型构造
+
+
+
+```cpp
+list_iterator() noexcept = default;
+
+    explicit list_iterator(link_pointer current) noexcept : _current(current) {}
+
+  link_pointer base() const noexcept {
+        return _current;
+    }
+
+    template <bool OtherIsConst>
+        requires(IsConst && !OtherIsConst)
+    list_iterator(const list_iterator<OtherIsConst, T, VoidPtr>& other) noexcept
+        : _current(other.base()) {}
+
+```
+
+
+
+这里或许需要说一说跨类型构造: 这个跨类型构造的目的其实很简单, 就是提供普通迭代器到常迭代器的类型转换方式. 我们可以看一个模板约束, 只有自己的`IsConst` 为真, 也就是自己是常迭代器, 而对方是同一个 T 及泛型指针的 `IsConst`假(普通迭代器). 普通迭代器到长迭代器的逻辑完全不存在问题, 只是访问权限进一步缩小了而已, 而对于常规迭代器是不能由常迭代器转换过来的, 我们必须要记住, 在通常情况下, 权限可以缩小, 但不能被放大, 当为普通迭代器时, 第一个约束就是假, 导致这个接口和不存在差不多--因为没有人能命中他们.
+
+
+
+接下来是访问接口
+
+
+
+```cpp
+ reference operator*() const noexcept {
+        // 解引用的前提是当前位置指向有效数据节点。
+        return static_cast<node_pointer>(_current)->_value;
+    }
+
+    pointer operator->() const {
+        return std::pointer_traits<pointer>::pointer_to(operator*());
+    }
+```
+
+
+
+
+
+注意了, 不要把 函数的 const 和访问的 const 弄混了, 访问的 const 是说迭代器指向的对象是不可变的, 和 value 的访问是否是 const 没有关系, 这里如果`IsConst` 为真, node_pointer 就是 const node\<T>, 从该指针取出的 _value , 自然匹配对应的 const T&,普通迭代器也能正常适应.
+
+
+
+对于 operator-> 来说, 反正最后要返回的是 _value 的指针, 而上面的接口返回了其引用, 因此我们利用对应的指针适配器中的pointer_to 返回括号中引用对象的指针.
+
+
+
+接下来是有关迭代的 ++ -- 接口
+
+
+
+```cpp
+  list_iterator& operator++() noexcept {
+        _current = _current->next();
+        return *this;
+    }
+
+    list_iterator operator++(int) noexcept {
+        auto previous = *this;
+        ++*this;
+        return previous;
+    }
+
+    list_iterator& operator--() noexcept {
+        _current = _current->prev();
+        return *this;
+    }
+
+    list_iterator operator--(int) noexcept {
+        auto previous = *this;
+        --*this;
+        return previous;
+    }
+```
+
+
+
+其实没什么好说的, 我们直接复用 prev 和 next 就能向后或者向前走了
+
+
+
+
+
+对于等于来说, 尽管感觉没什么必要, 但是, 我也支持长迭代器和普通迭代器去比较
+
+
+
+```cpp
+  template <bool OtherIsConst>
+    bool operator==(const list_iterator<OtherIsConst, T, VoidPtr>& other) const noexcept {
+        return _current == other.base();
+    }
+```
+
+
+
+
+
+然后 list 内部直接使用就可以了
+
+
+
+![image-20261205125627200](https://img.mdwind.online/img/20261205125627400.png)
+
+
+
+当然, 我之前好像没有提供泛型指针, 这样没关系, 还是从适配器里面直接取就行了. 另外我还加了一个右值类型
+
+
+
+之后再加上这些迭代器接口
+
+
+
+```cpp
+ iterator begin() noexcept {
+        return iterator(_head.next());
+    }
+
+    const_iterator begin() const noexcept {
+        return const_iterator(_head.next());
+    }
+
+    const_iterator cbegin() const noexcept {
+        return begin();
+    }
+
+    iterator end() noexcept {
+        return iterator(&_head);
+    }
+
+    const_iterator end() const noexcept {
+        return const_iterator(&_head);
+    }
+
+    const_iterator cend() const noexcept {
+        return end();
+    }
+```
+
+
+
+
+
+接着我们去写在指定位置插入, 其实也没什么难度, 逻辑其实和尾插头插什么的差不多, 我这里仍旧使用原地插入 emplace
+
+
+
+```cpp
+ template <class... Args>
+    iterator emplace(const_iterator position, Args&&... args) {
+        auto new_node = create_node(std::forward<Args>(args)...);
+
+        auto pos = const_cast<link_type*>(position.base());
+        link_type* prev = pos->prev();
+
+        new_node->prev() = prev;
+        new_node->next() = pos;
+
+        prev->next() = new_node;
+        pos->prev() = new_node;
+        ++_size;
+
+        return iterator(new_node);
+    }
+```
+
+
+
+整体逻辑并不复杂, 唯一需要注意的是语法点: 由于传入的是 const_iterator 他取出的 link_type* 也是带有 const 的, 所以要去除 const, 否则我们没办法改 link_type 的那两个成员.   不过对于初学者来说, 只要把单元素的拷贝插入写了就行了  `insert(const_iterator pos, const_reference val)`
+
+
+
+![image-20261205121637307](https://img.mdwind.online/img/20261205121637521.png)
+
+
+
+删除其实也是那么一回事
+
+
+
+```cpp
+ iterator erase(const_iterator position) {
+        auto* pos = const_cast<link_type*>(position.base());
+        link_type* prev = pos->prev();
+        link_type* next = pos->next();
+
+        prev->next() = next;
+        next->prev() = prev;
+        --_size;
+
+        destroy_node(static_cast<node_type*>(pos));
+        return iterator(next);
+    }
+```
+
+
+
+![image-20261205130655251](https://img.mdwind.online/img/20261205130655418.png)
+
+
+
+
+
+接下来去写原表中的第七层, 其实应该是第6层, 因为没有 resize 那一层
+
+
+
+
+
+我这里写了 emplace , 对于左右值都适用, 所以直接复用
+
+
+
+```cpp
+  iterator insert(const_iterator position, const_reference val) {
+        return emplace(position, val);
+    }
+
+    iterator insert(const_iterator position, rvalue_reference val) {
+        return emplace(position, std::forward<rvalue_reference>(val));
+    }
+
+```
+
+
+
+
+
+接下来是多个元素的插入, 有相同的, 也有可能不相同的迭代器区间, 这里我们就不判断区间是否自引用了--就目前的结构来说, 是判断不了的
+
+
+
+```cpp
+iterator insert(const_iterator position, size_type n, const_reference val) {
+        if (n == 0) {
+            return iterator(const_cast<link_type*>(position.base()));
+        }
+
+        auto first_inserted = emplace(position, val);
+        for (size_type i = 1; i < n; ++i) {
+            emplace(position, val);
+        }
+        return first_inserted;
+    }
+```
+
+
+
+注意我们要返回的是被插入的第一个元素的位置, 当然如果没有就直接照旧返回
+
+
+
+对于迭代器区间来说, 要注意的一点是不要把插入顺序弄颠倒了, 我们每次都是在原来的 pos 前面进行插入, 注意约束, 输入迭代器只保证能够读一次(有的迭代器, 比如流迭代器只能读一次, 读完就没有了(读完的字符被清理出缓冲区了)), 所以我们需要要求它还能进行逻辑比较(== 或!= ), 从而判断终止位`sentinel_for`, 另一个是要求这个迭代器区间中指向的元素可以构造容器里的元素`is_constructible_v`
+
+
+
+或者也可以用前向迭代器, 前向迭代器可以确保能进行逻辑比较, 但是前向迭代器也要确保可以重复读, 所以相当于排除那些只能读一次的
+
+
+
+```cpp
+// 自引用属于 UB
+    template <std::input_iterator InputIterator>
+         requires std::sentinel_for<InputIterator, InputIterator> &&
+             std::is_constructible_v<value_type, std::iter_reference_t<InputIterator>>
+    iterator insert(const_iterator position, InputIterator first, InputIterator last) {
+        if (first == last) {
+            return iterator(const_cast<link_type*>(position.base()));
+        }
+
+        auto first_inserted = emplace(position, *first);
+        for (++first; first != last; ++first) {
+            emplace(position, *first);
+        }
+        return first_inserted;
+    }
+```
+
+
+
+下面演示如何把区间 `[first, last)` 插到 `position` 前，并返回指向第一个新节点的迭代器。
+
+https://github.com/user-attachments/assets/7c332039-0d2c-43dd-9aa2-5b7ff91e5a76
+
+<video controls preload="metadata" width="760" src="https://img.mdwind.online/img/20261205133148287.mp4"></video>
+
+<p><a href="https://img.mdwind.online/img/20261205133148287.mp4">打开区间插入演示视频（MP4）</a></p>
+
+```cpp
+ iterator insert(const_iterator position, std::initializer_list<value_type> il) {
+        return insert(position, il.begin(), il.end());
+    }
+```
+
+
+
+对于区间删除来说, 其实我本来的想法是把区间拼接到另一个链表的, 然后这个链表是临时变量, 析构自动释放节点, 但为了之前那张表的层次结构, 我还是复用单元素删除
+
+
+
+```cpp
+iterator erase(const_iterator first, const_iterator last) {
+        while (first != last) {
+            first = erase(first);
+        }
+        return iterator(const_cast<link_type*>(last.base()));
+    }
+```
+
+
+
+接下来补上之前没写的其他构造函数
+
+
+
+首先是在链表中插入 n 个无参默认构造数值的节点, 复用 emplace 即可, 或者像无参构造一个对象, 然后进行拷贝插入
+
+
+
+```cpp
+explicit list(size_type n, const allocator_type& alloc = allocator_type{}) : list(alloc) {
+        for (size_type i = 0; i < n; ++i) {
+            emplace_back();
+        }
+    }
+```
+
+
+
+下一个则是指定了具体的填充对象
+
+
+
+```cpp
+ list(size_type n, const_reference val, const allocator_type& alloc = allocator_type{})
+        : list(alloc) {
+        insert(cbegin(), n, val);
+    }
+```
+
+
+
+迭代器区间插入依旧是直接复用 insert
+
+
+
+```cpp
+ template <std::input_iterator InputIterator>
+        requires std::sentinel_for<InputIterator, InputIterator> &&
+                 std::is_constructible_v<value_type, std::iter_reference_t<InputIterator>>
+    list(InputIterator first, InputIterator last, const allocator_type& alloc = allocator_type{})
+        : list(alloc) {
+        insert(cbegin(), first, last);
+    }
+```
+
+
+
+列表初始化还是复用
+
+
+
+```cpp
+list(std::initializer_list<value_type> il, const allocator_type& alloc = allocator_type{})
+        : list(alloc) {
+        insert(cbegin(), il);
+    }
+```
+
+对于我来说, 拷贝构造要向对方的构造器索要一个配置器, 当然其实这里找 node 的适配器索要也是可以的, 但是目前的这种写法更加正规: T 的配置器类型是我们对外的统一接口
+
+```cpp
+list(const self_type& other)
+        : list(
+              allocator_traits_type::select_on_container_copy_construction(other.get_allocator())) {
+        insert(cbegin(), other.cbegin(), other.cend());
+    }
+```
+
+
+
+如果指定配置器, 那就直接使用
+
+
+
+```cpp
+ list(const self_type& l, const allocator_type& alloc) : list(alloc) {
+        insert(cbegin(), l.cbegin(), l.cend());
+    }
+```
+
+
+
+下面两个是右值的, 目前不用看
+
+
+
+这里我们采用的移动策略是移动哨兵位之外的链表, 我们不会直接移动哨兵位, 因为两个链表的哨兵位地址是不同的, 对于第一个有效的节点来说, 如果采用直接移动哨兵位的方法, 哨兵位的next 确实是第一个有效节点, 但是第一个有效节点的 prev 是原来的哨兵位, 对于最后一个节点也是同理的, 当然你可以在此基础上继续改动, 当然, 这种解释的说服力其实不怎么强, 因为下面我们移动首尾两个有效节点的方法还是要分别改他们的 prev 和 next , 不过另一种说法是, 哨兵位是链表的基本结构, 就像我们之前说的那样, 因此从直觉上看, 最好不要动它
+
+
+
+```cpp
+  list(self_type&& l) noexcept(std::is_nothrow_move_constructible_v<node_allocator_type>)
+        : _alloc(std::move(l._alloc)) {
+        if (l.empty()) {
+            _head.next() = &_head;
+            _head.prev() = &_head;
+        } else {
+            _head.next() = l._head.next();
+            _head.prev() = l._head.prev();
+
+            _head.next()->prev() = &_head;
+            _head.prev()->next() = &_head;
+        }
+
+        _size = std::exchange(l._size, 0);
+        l._head.next() = &l._head;
+        l._head.prev() = &l._head;
+    }
+```
+
+
+
+
+
+明确指定配置器的, 则需要看看他们是否兼容, 兼容直接移动, 不兼容回退到之前的对于单个元素的逐个移动, 我们让迭代器变成移动迭代器, 从而使得其解引用出来是右值
+
+
+
+```cpp
+list(self_type&& l, const allocator_type& alloc) : list(alloc) {
+        if (l.empty()) {
+            return;
+        }
+
+        if (!(_alloc == l._alloc)) {
+            insert(cbegin(), std::make_move_iterator(l.begin()), std::make_move_iterator(l.end()));
+            return;
+        }
+
+        _head.next() = l._head.next();
+        _head.prev() = l._head.prev();
+
+        _head.next()->prev() = &_head;
+        _head.prev()->next() = &_head;
+        _size = std::exchange(l._size, 0);
+
+        l._head.next() = &l._head;
+        l._head.prev() = &l._head;
+    }
+
+```
+
+
+
+接下来是赋值
+
+
+
+拷贝赋值正常写, 反正是拷贝, 如果配置器的传播策略允许, 也更新成对方的配置器
+
+
+
+```cpp
+self_type& operator=(const self_type& other) {
+        if (this == &other) {
+            return *this;
+        }
+
+        clear();
+
+        if constexpr (allocator_traits_type::propagate_on_container_copy_assignment::value) {
+            _alloc = other._alloc;
+        }
+
+        insert(cbegin(), other.cbegin(), other.cend());
+        return *this;
+    }
+```
+
+
+
+
+
+初始化列表没有配置器, 所以肯定是用自己的
+
+
+
+```cpp
+self_type& operator=(std::initializer_list<value_type> il) {
+        clear();
+
+        insert(cbegin(), il);
+        return *this;
+    }
+```
+
+
+
+移动赋值就要考虑恒等性, 以及运行相等性, 在极端情况下, 退化为对于元素的逐个移动
+
+
+
+```cpp
+ self_type& operator=(self_type&& other) {
+        if (this == &other) {
+            return *this;
+        }
+
+        clear();
+
+        if constexpr (allocator_traits_type::propagate_on_container_move_assignment::value) {
+            _alloc = std::move(other._alloc);
+        } else if (!(_alloc == other._alloc)) {
+            insert(cend(), std::make_move_iterator(other.begin()),
+                   std::make_move_iterator(other.end()));
+            return *this;
+        }
+
+        if (other.empty()) {
+            return *this;
+        }
+
+        _head.next() = other._head.next();
+        _head.prev() = other._head.prev();
+        _head.next()->prev() = &_head;
+        _head.prev()->next() = &_head;
+        _size = std::exchange(other._size, 0);
+
+        other._head.next() = &other._head;
+        other._head.prev() = &other._head;
+        return *this;
+    }
+```
+
+
+
+
+
+对于交换而言, 我们依旧是交换 _head 的两个指针域, 实际上, 就是交换中间的有效节点, 之后别忘了进行矫正: 如果是空的, 那么要让 _head 回到循环自指的情况, 对于非空的情况下, 要对首尾有效节点的链接结构进行更新, 更新到现在 哨兵位的地址.
+
+
+
+```cpp
+ void swap(self_type& other) noexcept(
+        allocator_traits_type::propagate_on_container_swap::value ||
+        allocator_traits_type::is_always_equal::value) {
+        if (this == &other) {
+            return;
+        }
+
+        if constexpr (allocator_traits_type::propagate_on_container_swap::value) {
+            swap(_alloc, other._alloc);
+        } else if constexpr (!allocator_traits_type::is_always_equal::value) {
+            if (_alloc != other._alloc) {
+                throw std::logic_error("Cannot swap lists with unequal allocators");
+            }
+        }
+
+        std::swap(_head.next(), other._head.next());
+        std::swap(_head.prev(), other._head.prev());
+        std::swap(_size, other._size);
+
+        auto repair_head = [](self_type& l) {
+            if (l.empty()) {
+                l._head.next() = &l._head;
+                l._head.prev() = &l._head;
+            } else {
+                l._head.next()->prev() = &l._head;
+                l._head.prev()->next() = &l._head;
+            }
+        };
+
+        repair_head(*this);
+        repair_head(other);
+    }
+```
+
+
+
+接下来是 remove
+
+
+
+```cpp
+template <class Predicate>
+        requires std::predicate<Predicate&, const_reference>
+    size_type remove_if(Predicate pred) {
+        size_type removed = 0;
+        auto curr = cbegin();
+
+        while (curr != cend()) {
+            auto it = curr++;
+            if (std::invoke(pred, *it)) {
+                erase(it);
+                ++removed;
+            }
+        }
+
+        return removed;
+    }
+```
+
+
+
+概念 std::predicate 中文一般翻译为 "谓语", 具体来说, 他要求前面的的这个类型的对象是可以被调用的, 并且, 这个调用的参数类型是std::predicate的第二个参数, 而且, 他返回的是一个布尔值, 另外, 我相信, 肯定会有人疑惑为什么在这个约束判断中, Predicate 特意进行了强调, 加了一个 & , 强调其是右值类型, 这是因为这个概念在内部具体是通过检查 std::invoke 是否合法来判断的, 而且这还是一个完美转发过程.. 要保持原来的属性, 所以在进行具体约束检查的时候, 需要依据实际调用 std::invoke 的方式, 在这里 std::invoke(pred, *it) 的第一个参数就是左值, 所以我们对齐进行强调.... 当然其实不这么严谨也是可以的, 但是可能会出现问题: C++11 之后, 成员函数还可以在后面加 &, && 比如 void func() & , 表示对象在 左值情况下才可以调用改成员函数, 后面加 &&  就是在 右值情况下可以调用, 如果不加的话, 就对左右情况不做要求, 都可以调用. 但实际上, 对于仿函数形式的可调用对象来说, 其 operator() 是否可被调用, 按照常理而言, 感觉其实和是不是左右值没有太大关系, 所以这里更多是让代码更加严谨
+
+另一个可能要注意的是 curr 的迭代, 不能在 erase 之后迭代, 因为那时的节点可能已经被删除了, 迭代应该会出问题.
+
+
+
+```cpp
+ size_type remove(const_reference value) {
+        return remove_if([value](const_reference current) { return current == value; });
+    }
+```
+
+
+
+`remove`这里我就用 lambda 表达式, 这也是我们之后才说的可调用对象.  这里要注意的是, 为了避免 value 本身就在链表中, 所以我们故意拷贝了一份, 如果知道 lambda 是怎么用的话, 你就可以看到, 我那里的 value 故意没加 & .
+
+
+
+
+
+接下来是去重, 我们就用十分直观的思路: 开始准备两个相差一个元素的迭代器, 然后不断循环, 如果相同, 则把后面那个删了, 并且修正为删除后同个逻辑顺序的迭代器, 如果不相同, 落后的迭代器来到后面那个迭代器上面, 然后原来后面的迭代器像初始那样, 再完后迭代一下
+
+
+
+```cpp
+template <class BinaryPredicate>
+        requires std::predicate<BinaryPredicate&, const_reference, const_reference>
+    size_type unique(BinaryPredicate binary_pred) {
+        if (empty()) {
+            return 0;
+        }
+
+        size_type removed = 0;
+        auto kept = cbegin();
+        auto curr = kept;
+        ++curr;
+
+        while (curr != cend()) {
+            if (std::invoke(binary_pred, *kept, *curr)) {
+                curr = erase(curr);
+                ++removed;
+            } else {
+                kept = curr;
+                ++curr;
+            }
+        }
+
+        return removed;
+    }
+```
+
+
+
+不过我还有一个思路, 用数组来表示逻辑, 如下
+
+
+
+```cpp
+int removeDuplicates(int* nums, int numsSize) {
+    int destination = 0;
+    int source = 0;
+    while (source < numsSize) {
+        if (nums[destination] != nums[source]) {
+            nums[++destination] = nums[source++];
+        }
+        else {
+            source++;
+        }
+    }
+    return destination + 1;
+}
+```
+
+
+
+不过, 缺陷在于, 如果去重的中途出了什么乱七八糟的问题, 原先有序的序列会变得无序, 而且什么赋值类型,也需要考虑, 到底是移动呢? 还是拷贝? 所以最后考虑不要他了
+
+
+
+
+
+对于逆序而言, 我们的思路是, 逆序并没有改变邻接关系, 而仅仅是让向后关系发生了颠倒, 所以我们的具体实现方法, 是让每个 link 的 prev 和 next 都直接交换
+
+
+
+```cpp
+ void reverse() noexcept {
+        link_type* curr = &_head;
+
+        do {
+            link_type* next = curr->next();
+            std::swap(curr->prev(), curr->next());
+            curr = next;
+        } while (curr != &_head);
+    }
+
+```
+
+
+
+
+
+接下来是拼接, 首先, 我们之前说过, 拼接的来源, 另一个 list 其实左右值区别不大, 那个右值只是方便直接用临时对象的, 这里我们就写左值就行了. 另外, 在写拼接之前, 我们需要注意的是, 拼接的核心思想是直接把节点从原链表中取下来, 在接到当前的链表中, 所以官方文档说不经过任何构造或销毁, 这使得 兵解, 有一个前提条件, 就是来源链表的空间配置器, 必须和目标链表的配置器兼容, 也就是相等, 否则就是未定义行为.
+
+
+
+首先来看, 把整个第二方链表插入当前链表的
+
+
+
+```cpp
+ void splice(const_iterator position, self_type& other) {
+        if (this == &other) {
+            throw std::logic_error("list::splice cannot transfer a list into itself");
+        }
+
+        if (get_allocator() != other.get_allocator()) {
+            throw std::logic_error("list::splice requires equal allocators");
+        }
+
+        if (other.empty()) {
+            return;
+        }
+
+        auto* pos = const_cast<link_type*>(position.base());
+        link_type* prev = pos->prev();
+        link_type* first = other._head.next();
+        link_type* last = other._head.prev();
+
+        prev->next() = first;
+        first->prev() = prev;
+        last->next() = pos;
+        pos->prev() = last;
+
+        other._head.next() = &other._head;
+        other._head.prev() = &other._head;
+        _size += std::exchange(other._size, 0);
+    }
+
+    void splice(const_iterator position, self_type&& other) {
+        splice(position, other);
+    }
+```
+
+
+
+
+
+之后是指定 other 中的一个节点
+
+
+
+```cpp
+void splice(const_iterator position, self_type& other, const_iterator i) {
+        if (this != &other && get_allocator() != other.get_allocator()) {
+            throw std::logic_error("list::splice requires equal allocators");
+        }
+
+        auto* pos = const_cast<link_type*>(position.base());
+        auto* x = const_cast<link_type*>(i.base());
+        link_type* next_x = x->next();
+
+        if (pos == x || pos == next_x) {
+            return;
+        }
+
+        // 从来源链表摘下 x。
+        link_type* prev_x = x->prev();
+        prev_x->next() = next_x;
+        next_x->prev() = prev_x;
+
+        // 把 x 接到 position 前面。
+        link_type* prev = pos->prev();
+        prev->next() = x;
+        x->prev() = prev;
+        x->next() = pos;
+        pos->prev() = x;
+
+        if (this != &other) {
+            ++_size;
+            --other._size;
+        }
+    }
+
+```
+
+
+
+需要注意的是, 除了将整个 other 的全部节点都拼接到当前链表, 之外, 其他的拼接其实都允许内部拼接, 也就是 other 其实自己, 只是把自己的某些节点挪个位置. 挪到 pos 之前, 因此我们这里有判断, 当要挪动的节点和目标位置相同或者就在挪动节点就是pos 前面相邻的节点, 那挪不挪都一样, 所以直接结束逻辑
+
+
+
+不管 other 是不是自己, 我们都还是先把他取下来, 然后再接回去, 如果不是自己, 再调整一下自身和对方的数目
+
+
+
+然后是插入区间, 这个的 other 也可以是自己, 但是插入区间的位置是有要求的: 在 other 就是自身的情况下, 如果 last 就是 pos , 自然没什么必要再挪动: 只是把这个区间从这里拿出来, 然后再返回到原来的位置
+
+这样的话, 如果还要继续挪动, 就意味着 pos 在 [first, last) 之外: 他显然不能使区间中的一员, 为了在 other 不是自己的情况下, 方便最后的 双方 _size 调整, 在取下节点之前, 先数一下, 这里的数数还是带了条件的, 如果 other 就是自己, 就不数了, 省点时间复杂度
+
+之后的步骤还是取下来, 接回去, 如果不是自己, 调整双方个数
+
+
+
+
+
+```cpp
+ void splice(const_iterator position, self_type& other, const_iterator first,
+                const_iterator last) {
+        const bool same_list = this == &other;
+        if (!same_list && get_allocator() != other.get_allocator()) {
+            throw std::logic_error("list::splice requires equal allocators");
+        }
+
+        if (first == last || (same_list && position == last)) {
+            return;
+        }
+
+        size_type moved = 0;
+        if (!same_list) {
+            for (auto it = first; it != last; ++it) {
+                ++moved;
+            }
+        }
+
+        auto* pos = const_cast<link_type*>(position.base());
+        auto* first_node = const_cast<link_type*>(first.base());
+        auto* after_range = const_cast<link_type*>(last.base());
+
+        link_type* before_range = first_node->prev();
+        link_type* last_node = after_range->prev();
+
+        // 摘下 [first, last)，让来源链表的两侧重新相连。
+        before_range->next() = after_range;
+        after_range->prev() = before_range;
+
+        // 把整段接到 position 前面。
+        link_type* before_pos = pos->prev();
+        before_pos->next() = first_node;
+        first_node->prev() = before_pos;
+        last_node->next() = pos;
+        pos->prev() = last_node;
+
+        if (!same_list) {
+            _size += moved;
+            other._size -= moved;
+        }
+    }
+```
+
+
+
+
+
+归并就那样
+
+
+
+```cpp
+void merge(self_type& other) {
+    merge(other, std::less<value_type>{});
+}
+
+template <class Compare>
+    requires std::strict_weak_order<Compare&, const_reference, const_reference>
+void merge(self_type& other, Compare comp) {
+    if (this == &other) {
+        return;
+    }
+
+    if (get_allocator() != other.get_allocator()) {
+        throw std::logic_error("list::merge requires equal allocators");
+    }
+
+    auto left = cbegin();
+    auto right = other.cbegin();
+
+    while (left != cend() && right != other.cend()) {
+        if (std::invoke(comp, *right, *left)) {
+            auto node = right++;
+            splice(left, other, node);
+        } else {
+            ++left;
+        }
+    }
+
+    if (!other.empty()) {
+        splice(cend(), other);
+    }
+}
+```
+
+
+
+
+
+### `merge`：归并两条有序链表
+
+前面写归并排序时，我们已经做过一件事：从两个有序区间的当前位置各取一个值，比较后决定哪一个先放。这里的 `merge` 也是这个过程，只是传进来的两条链表已经有序。之前归并完还要把暂存区里的值写回去，现在我们有了 `splice`，可以直接把右边的节点接到左边该放的位置。[前文：归并排序](https://blog.csdn.net/venti0411/article/details/171434115)
+
+代码里主要注意三处。
+
+1. **比较时把右边放在前面。** 默认用 `std::less<value_type>{}`，所以 `std::invoke(comp, *right, *left)` 为真，表示右边的值应该排在左边前面，这时才把右节点拼过来。两个值相等时先让 `left` 往前走，这样左边原有的节点仍排在右边的等值节点前面。
+2. **先移动迭代器，再移动节点。** `auto node = right++;` 把当前节点的位置留给 `node`，让 `right` 先指向来源链表中的下一个节点。等 `splice(left, other, node)` 执行完，`node` 就已经在目标链表里了。要是这时候才从它往后走，走的就是目标链表。
+3. **左边走完后，把右边剩下的整段接到尾部。** 我们每次从 `other` 摘的都是它当前的首节点，所以剩下的节点正好构成一条有序的链。直接 `splice(cend(), other)` 就行。右边先走完的话，左边剩下的节点已经在该在的位置。
+
+
+
+
+
+最后的排序我们还是用归并
+
+
+
+以 `[4, 2A, 3, 1, 2B]` 为例，观察链表怎样从单节点区间开始逐轮归并，以及为什么值相等时先取左段的节点能保持稳定性。
+
+<video controls preload="metadata" width="720" src="https://img.mdwind.online/img/20261205230327897.mp4"></video>
+
+[打开图床视频](https://img.mdwind.online/img/20261205230327897.mp4)
+
+https://github.com/user-attachments/assets/5b73ea7a-9d8e-4765-a044-339508b8f7a4
+
+```cpp
+void sort() {
+    sort(std::less<value_type>{});
+}
+
+template <class Compare>
+    requires std::strict_weak_order<Compare&, const_reference, const_reference>
+void sort(Compare comp) {
+    for (size_type width = 1; width < _size;) {
+        auto run_begin = cbegin();
+        size_type remaining = _size;
+
+        // 剩余节点超过一段的长度，才有右段可归并。
+        while (remaining > width) {
+            auto left = run_begin;
+            auto right = run_begin;
+
+            for (size_type i = 0; i < width; ++i) {
+                ++right;
+            }
+
+            size_type left_remaining = width;
+            size_type right_remaining = std::min(width, remaining - width);
+            remaining -= width + right_remaining;
+
+            // 在改链之前，记住下一对有序段的起点。
+            auto next_run = right;
+            for (size_type i = 0; i < right_remaining; ++i) {
+                ++next_run;
+            }
+
+            while (left_remaining != 0 && right_remaining != 0) {
+                if (std::invoke(comp, *right, *left)) {
+                    // 先让 right 前进，再把原节点接到 left 前面。
+                    auto node = right++;
+                    splice(left, *this, node);
+                    --right_remaining;
+                } else {
+                    // 两边等价时先走左段，保持稳定性。
+                    ++left;
+                    --left_remaining;
+                }
+            }
+
+            run_begin = next_run;
+        }
+
+        // 本轮已覆盖整条链表，也避免 width 翻倍溢出。
+        if (width >= _size - width) {
+            break;
+        }
+        width *= 2;
+    }
+}
+```
+
+
 
 
 
@@ -2102,6 +3280,12 @@ SGI的原码用的就是这种方案。
 ------------------
 
 # 模版参数`typename`
+
+
+
+完全可以换一个例子谈 class 和 typename 之间的区别, 其实主要的就是显式提醒编译器, typename 后面我确定是个类型名, 你不要把他当成什么静态成员变量之类的东西. 我觉得我之前的解释繁琐而且感觉也不是很对
+
+
 
 下面我们写一下`print_list`，其实这个函数没什么实际价值，写这个主要是为了引出模版参数中`typename class`的区别
 
