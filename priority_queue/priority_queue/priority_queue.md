@@ -106,7 +106,7 @@ int main()
 }
 ```
 
-![image-20241106192831066](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411061928288.png)
+![image-20241106192831066](https://img.mdwind.online/md/202411061928288.png)
 
 `Compare`缺省值为`less<T>`，此时它是大堆；若要使用小堆，第三个模版参数使用`greater<T>`即可
 
@@ -130,13 +130,13 @@ void using1()
 }
 ```
 
-![image-20241106192944536](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411061929581.png)
+![image-20241106192944536](https://img.mdwind.online/md/202411061929581.png)
 
 ### example
 
 #### [kth-largest-element-in-an-array](https://leetcode.cn/problems/kth-largest-element-in-an-array)
 
-![image-20241106194411436](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411061944534.png)
+![image-20241106194411436](https://img.mdwind.online/md/202411061944534.png)
 
 ## realization
 
@@ -289,9 +289,9 @@ size_t 无符号整型，要小心0的出现。
 
 在写出上面的priority_queue 后，如何快速替换 heap 的大小属性呢？在C语言数据结构《二叉树和堆》中，我们使用一个具体的函数来控制它，在返回值加个取反号来调整堆属性。
 
-![image-20241106215601025](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411062156239.png)
+![image-20241106215601025](https://img.mdwind.online/md/202411062156239.png)
 
-![image-20241106215642232](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411062156486.png)
+![image-20241106215642232](https://img.mdwind.online/md/202411062156486.png)
 
 这样还是很麻烦，要改代码，C++怎么解决这个问题呢？答案就是伪函数。
 
@@ -487,7 +487,7 @@ namespace wind {
  }
  ```
 
-![image-20241107083318147](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411070833341.png)
+![image-20241107083318147](https://img.mdwind.online/md/202411070833341.png)
 
 ```cpp
 void using1()
@@ -510,11 +510,11 @@ void using1()
 }
 ```
 
-![image-20241107083404363](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411070834447.png)
+![image-20241107083404363](https://img.mdwind.online/md/202411070834447.png)
 
 在`stl_alloc.h`里有这样一种函数
 
-![image-20241107084335606](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411070843829.png)
+![image-20241107084335606](https://img.mdwind.online/md/202411070843829.png)
 
 ```cpp
 static void (* __set_malloc_handler(void (*__f)()))()
@@ -531,7 +531,7 @@ static void (* __set_malloc_handler(void (*__f)()))()
 
 再来看看算法库中的`sort`
 
-![image-20241107090138011](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411070901287.png)
+![image-20241107090138011](https://img.mdwind.online/md/202411070901287.png)
 
 `sort`有两个版本，一个版本就两个参数，描述了一段迭代器区间；第二个版本，多了一个参数，用来描述 strict weak order criterion。
 
@@ -550,7 +550,7 @@ void using3()
 }
 ```
 
-![image-20241107091022039](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411070910148.png)
+![image-20241107091022039](https://img.mdwind.online/md/202411070910148.png)
 
 ```cpp
 void using3()
@@ -567,7 +567,7 @@ void using3()
 }
 ```
 
-![image-20241107091117162](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411070911236.png)
+![image-20241107091117162](https://img.mdwind.online/md/202411070911236.png)
 
 要注意，`sort`是function template，而`priority_queue`是class template，所以`priority_queue`的实例化形式是`priority_queue<int, vector<int>, greater<int>>`，而`sort`的实例化方式是`sort(begin, end, cmp)`；或者这样说function template传的是对象，而class template 传的是类型，`greater<int>()`是个匿名对象。
 
@@ -628,7 +628,7 @@ void test1()
 }
 ```
 
-![image-20241107093932478](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411070939578.png)
+![image-20241107093932478](https://img.mdwind.online/md/202411070939578.png)
 
 class Date 重载了`> <`，因而可以比较大小，结果也是正确的。如果换一种形式呢？
 
@@ -643,11 +643,11 @@ void test2()
 }
 ```
 
-![image-20241107094226215](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411070942343.png)
+![image-20241107094226215](https://img.mdwind.online/md/202411070942343.png)
 
-![image-20241107094251084](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411070942200.png)
+![image-20241107094251084](https://img.mdwind.online/md/202411070942200.png)
 
-![image-20241107094321314](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411070943457.png)
+![image-20241107094321314](https://img.mdwind.online/md/202411070943457.png)
 
 我们发现运行结果不一样。因为我们存放的是指针，所以在比较大小时，比较的是地址的大小，而非class Date的大小，而new开辟空间的原则是哪里有空开哪里，所以每次运行，三个Date都会存在不同的地方，其地址的相对大小关系不确定，所以运行结果也就不确定。
 

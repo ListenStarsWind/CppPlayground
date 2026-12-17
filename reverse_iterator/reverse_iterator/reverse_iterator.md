@@ -67,9 +67,9 @@ private:
 
 注意模版参数实际有三个，这和`list`的常迭代器类似，是为了常属性对象做的适配。看看`list`中的模版实例
 
-![image-20241110075743591](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411100757281.png)
+![image-20241110075743591](https://img.mdwind.online/md/202411100757281.png)
 
-![image-20241110075815249](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411100758988.png)
+![image-20241110075815249](https://img.mdwind.online/md/202411100758988.png)
 
 注意，对于我们这种写法需要实际考虑一下容器的底层。`rend`返回第一个元素前的位置，对于 list 来说，就是哨兵位，而`end`恰好就指向哨兵位，所以`rend`返回`end`；`rbegin`返回最后一个元素，对于 list 来说，就是哨兵位前的那个节点，所以`rbegin`返回`--end()`。不过我们在实际代码中没有写成`--end()`的形式，因为`end()`的返回值具有常属性，不能被修改，所以我们使用一个过度迭代器对其进行修改。
 
@@ -81,9 +81,9 @@ private:
 
 接下来看看 vector 
 
-![image-20241110083726213](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411100837815.png)
+![image-20241110083726213](https://img.mdwind.online/md/202411100837815.png)
 
-![image-20241110082413148](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411100824676.png)
+![image-20241110082413148](https://img.mdwind.online/md/202411100824676.png)
 
 `rbegin`返回最后一个元素的位置，所以是`end()`前的位置；`rend`返回第一个元素前的位置，所以是`begin()`前的位置。值得注意的是，我们的 vector 返回的其实就是原生指针，指针是内置类型，所以此时若要写成`--end()`的形式真的会报错。 
 
@@ -137,7 +137,7 @@ int main()
 }
 ```
 
-![image-20241110084233165](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411100842219.png)
+![image-20241110084233165](https://img.mdwind.online/md/202411100842219.png)
 
 解决方案也很简单，既然`operator*`（指的是 `__reverse_iterator` 中的实现，而非其他地方的 `operator*`）返回的是容器中元素的引用，因此我们可以直接取其地址，这样就不再依赖正向迭代器是否有 `operator->()` 重载。
 
@@ -152,18 +152,18 @@ pointer operator->()const
 
 接下来，我们探讨 SGI STL 如何实现之前提到的对称结构。SGI 只需在关键位置进行小幅调整即可实现这一结构。
 
-![image-20241110085403428](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411100854206.png)
+![image-20241110085403428](https://img.mdwind.online/md/202411100854206.png)
 
 它先创建一个过度迭代器，然后对其进行`--`，使其指向原始迭代器的前一个位置，再访问过度迭代器索引的元素。
 
 让我们看看 SGI 原码
 
-![image-20241110090109744](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411100901377.png)
+![image-20241110090109744](https://img.mdwind.online/md/202411100901377.png)
 
 此时 vector and list 就可以修改成下面的形式
 
-![image-20241110090305459](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411100903239.png)
+![image-20241110090305459](https://img.mdwind.online/md/202411100903239.png)
 
-![image-20241110090343710](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411100903392.png)
+![image-20241110090343710](https://img.mdwind.online/md/202411100903392.png)
 
 # end

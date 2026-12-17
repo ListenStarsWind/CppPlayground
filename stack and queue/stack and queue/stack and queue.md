@@ -67,47 +67,47 @@ stacks are `implemented as`【实现为】 `container adaptors`【容器适配�
 
 ##### [min stack](https://leetcode.cn/problems/min-stack)
 
-![image-20241101173439878](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011734159.png)
+![image-20241101173439878](https://img.mdwind.online/md/202411011734159.png)
 
 我们的策略是使用两个栈，一个栈存储数据，另一个栈存储最小数据。
 
-![image-20241101173710135](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011737227.png)
+![image-20241101173710135](https://img.mdwind.online/md/202411011737227.png)
 
 假如push【2】【0】【3】【0】然后连着走四轮getMin pop。
 
 首先往_s填入2，发现\_min是空的，所以要向\_min填入2
 
-![image-20241101174022835](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011740933.png)
+![image-20241101174022835](https://img.mdwind.online/md/202411011740933.png)
 
 然后填入0，发现0比_min的栈顶小，所以这次\_s和\_min都要填入0
 
-![image-20241101174223157](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011742241.png)
+![image-20241101174223157](https://img.mdwind.online/md/202411011742241.png)
 
 接着填入3, 3比_min栈顶大，那只需要填入\_s即可
 
-![image-20241101174326136](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011743244.png)
+![image-20241101174326136](https://img.mdwind.online/md/202411011743244.png)
 
 填入0, 0和_min栈顶相等，那就再插入一个0
 
-![image-20241101174451554](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011744646.png)
+![image-20241101174451554](https://img.mdwind.online/md/202411011744646.png)
 
 此时getMin，就去取_min栈顶，得0
 
 push，发现_s的栈顶和\_min的栈顶相同，那就都push
 
-![image-20241101174812895](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011748971.png)
+![image-20241101174812895](https://img.mdwind.online/md/202411011748971.png)
 
 此时getMin，就去取_min栈顶，得0
 
 push，发现_s的栈顶大于\_min的栈顶，那就只push _s
 
-![image-20241101174918701](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011749786.png)
+![image-20241101174918701](https://img.mdwind.online/md/202411011749786.png)
 
 此时getMin，就去取_min栈顶，得0
 
 push，发现_s的栈顶和\_min的栈顶相同，那就都push
 
-![image-20241101175001167](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011750250.png)
+![image-20241101175001167](https://img.mdwind.online/md/202411011750250.png)
 
 此时getMin，就去取_min栈顶，得2
 
@@ -211,33 +211,33 @@ private:
 
 ##### [push and pop sequence of the stack](https://www.nowcoder.com/share/jump/9209693051730456047239)
 
-![image-20241101183825997](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011838180.png)
+![image-20241101183825997](https://img.mdwind.online/md/202411011838180.png)
 
 思路是真的构建一个栈，去模拟整个过程。
 
 比如输入次序是[1,2,3,4,5]，输出次序是[3,2,4,5,1]。我们一个一个地输入数据，每次输入完后，再看看栈顶值能否与选中的输出值相同，如果相同，就让输出值向后迭代一次，并把栈顶值抛出，之后再看看栈顶值能否与选中的输出值相同，由于我们是一个一个的输入数据的，所以跳出循环后，栈理应是空的，如果没空，说明依照输出序列无法把所有值都拿出来，所以这个序列就是不对的。
 
-![image-20241101185058574](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011850692.png)
+![image-20241101185058574](https://img.mdwind.online/md/202411011850692.png)
 
-![image-20241101185201843](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011852957.png)
+![image-20241101185201843](https://img.mdwind.online/md/202411011852957.png)
 
-![image-20241101185302575](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011853688.png)
+![image-20241101185302575](https://img.mdwind.online/md/202411011853688.png)
 
-![image-20241101185354797](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011853900.png)
+![image-20241101185354797](https://img.mdwind.online/md/202411011853900.png)
 
-![image-20241101185515004](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011855091.png)
+![image-20241101185515004](https://img.mdwind.online/md/202411011855091.png)
 
-![image-20241101185624526](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011856628.png)
+![image-20241101185624526](https://img.mdwind.online/md/202411011856628.png)
 
-![image-20241101185709846](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011857947.png)
+![image-20241101185709846](https://img.mdwind.online/md/202411011857947.png)
 
-![image-20241101185801336](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011858436.png)
+![image-20241101185801336](https://img.mdwind.online/md/202411011858436.png)
 
-![image-20241101185841456](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011858538.png)
+![image-20241101185841456](https://img.mdwind.online/md/202411011858538.png)
 
-![image-20241101185934825](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011859927.png)
+![image-20241101185934825](https://img.mdwind.online/md/202411011859927.png)
 
-![image-20241101190009498](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411011900591.png)
+![image-20241101190009498](https://img.mdwind.online/md/202411011900591.png)
 
 ```cpp
 #include<vector>
@@ -269,105 +269,105 @@ public:
 
 ##### [level order traversal](https://leetcode.cn/problems/binary-tree-level-order-traversal)
 
-![image-20241103103858545](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031038709.png)
+![image-20241103103858545](https://img.mdwind.online/md/202411031038709.png)
 
 直接说一下过程吧
 
 为了方便起见，我们把节点用"[val]"的形式表现
 
-![image-20241103104937637](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031049683.png)
+![image-20241103104937637](https://img.mdwind.online/md/202411031049683.png)
 
 首先判断根节点是否为空，不为空，就入队列，leveles就是队列每轮调整后的size
 
-![image-20241103105255552](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031052598.png)
+![image-20241103105255552](https://img.mdwind.online/md/202411031052598.png)
 
 当队列不为空时，将上一轮压入队列的节点记录并弹出
 
-![image-20241103105733055](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031057101.png)
+![image-20241103105733055](https://img.mdwind.online/md/202411031057101.png)
 
 将弹出节点映射的数据压入vector\<int>
 
-![image-20241103105901552](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031059614.png)
+![image-20241103105901552](https://img.mdwind.online/md/202411031059614.png)
 
 将当前节点的子节点压入queue
 
-![image-20241103110010189](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031100231.png)
+![image-20241103110010189](https://img.mdwind.online/md/202411031100231.png)
 
 在上一轮压入节点全部弹出后(依据leveles判断)，将vector\<int>压入vector\<vector\<int>>中，并清空数据
 
-![image-20241103110246955](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031102001.png)
+![image-20241103110246955](https://img.mdwind.online/md/202411031102001.png)
 
 上一轮节点的子节点已经全部压入queue中，对leveles进行修正
 
-![image-20241103110353082](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031103126.png)
+![image-20241103110353082](https://img.mdwind.online/md/202411031103126.png)
 
 ------------------------
 
 将上一轮压入队列的节点记录并弹出
 
-![image-20241103110510281](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031105329.png)
+![image-20241103110510281](https://img.mdwind.online/md/202411031105329.png)
 
 将弹出节点映射的数据压入vector\<int>
 
-![image-20241103110601609](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031106660.png)
+![image-20241103110601609](https://img.mdwind.online/md/202411031106660.png)
 
 将当前节点的子节点压入queue
 
-![image-20241103110601609](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031106660.png)
+![image-20241103110601609](https://img.mdwind.online/md/202411031106660.png)
 
 将上一轮压入队列的节点记录并弹出
 
-![image-20241103110739702](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031107753.png)
+![image-20241103110739702](https://img.mdwind.online/md/202411031107753.png)
 
 将弹出节点映射的数据压入vector\<int>
 
-![image-20241103110820055](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031108104.png)
+![image-20241103110820055](https://img.mdwind.online/md/202411031108104.png)
 
 将当前节点的子节点压入queue
 
-![image-20241103110914014](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031109057.png)
+![image-20241103110914014](https://img.mdwind.online/md/202411031109057.png)
 
 在上一轮压入节点全部弹出后(依据leveles判断)，将vector\<int>压入vector\<vector\<int>>中，并清空数据
 
-![image-20241103110956244](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031109290.png)
+![image-20241103110956244](https://img.mdwind.online/md/202411031109290.png)
 
 上一轮节点的子节点已经全部压入queue中，对leveles进行修正
 
-![image-20241103110956244](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031109290.png)
+![image-20241103110956244](https://img.mdwind.online/md/202411031109290.png)
 
 ----------------
 
 当队列不为空时，将上一轮压入队列的节点记录并弹出
 
-![image-20241103111300143](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031113191.png)
+![image-20241103111300143](https://img.mdwind.online/md/202411031113191.png)
 
 将弹出节点映射的数据压入vector\<int>
 
-![image-20241103111321030](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031113074.png)
+![image-20241103111321030](https://img.mdwind.online/md/202411031113074.png)
 
 将当前节点的子节点压入queue
 
-![image-20241103111321030](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031113074.png)
+![image-20241103111321030](https://img.mdwind.online/md/202411031113074.png)
 
 将上一轮压入队列的节点记录并弹出
 
-![image-20241103111550520](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031115578.png)
+![image-20241103111550520](https://img.mdwind.online/md/202411031115578.png)
 
 将弹出节点映射的数据压入vector\<int>
 
-![image-20241103111609516](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031116563.png)
+![image-20241103111609516](https://img.mdwind.online/md/202411031116563.png)
 
 将当前节点的子节点压入queue
 
-![image-20241103111609516](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031116563.png)
+![image-20241103111609516](https://img.mdwind.online/md/202411031116563.png)
 
 在上一轮压入节点全部弹出后(依据leveles判断)，将vector\<int>压入vector\<vector\<int>>中，并清空数据
 
-![image-20241103111641825](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031116870.png)
+![image-20241103111641825](https://img.mdwind.online/md/202411031116870.png)
 
 上一轮节点的子节点已经全部压入queue中，对leveles进行修正
 
-![image-20241103111703391](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031117440.png)
+![image-20241103111703391](https://img.mdwind.online/md/202411031117440.png)
 
 当队列不为空时，为空，返回，退出
 
@@ -423,65 +423,65 @@ public:
 };
 ```
 
-![image-20241103114938296](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031149358.png)
+![image-20241103114938296](https://img.mdwind.online/md/202411031149358.png)
 
 根节点是否为空，不为空，则入vector\<TreeNode*>
 
-![image-20241103115157096](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031151142.png)
+![image-20241103115157096](https://img.mdwind.online/md/202411031151142.png)
 
 当前层是否为空，不为空，则遍历，一方面，把元素对应的值压入vector\<int>，另一方面，把元素子节点压入下一层
 
-![image-20241103115445927](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031154974.png)
+![image-20241103115445927](https://img.mdwind.online/md/202411031154974.png)
 
 当前层遍历结束，清空
 
-![image-20241103115524846](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031155894.png)
+![image-20241103115524846](https://img.mdwind.online/md/202411031155894.png)
 
 将vector\<int>压入vector\<vector\<int>>，并清空
 
-![image-20241103115716485](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031157531.png)
+![image-20241103115716485](https://img.mdwind.online/md/202411031157531.png)
 
 当前层与下一层交换
 
-![image-20241103115806029](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031158080.png)
+![image-20241103115806029](https://img.mdwind.online/md/202411031158080.png)
 
 ---------------
 
 当前层是否为空，不为空，则遍历，一方面，把元素对应的值压入vector\<int>，另一方面，把元素子节点压入下一层
 
-![image-20241103115847003](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031158051.png)
+![image-20241103115847003](https://img.mdwind.online/md/202411031158051.png)
 
-![image-20241103115927597](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031159642.png)
+![image-20241103115927597](https://img.mdwind.online/md/202411031159642.png)
 
 当前层遍历结束，清空
 
-![image-20241103120037950](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031200997.png)
+![image-20241103120037950](https://img.mdwind.online/md/202411031200997.png)
 
 将vector\<int>压入vector\<vector\<int>>，并清空
 
-![image-20241103120114343](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031201397.png)
+![image-20241103120114343](https://img.mdwind.online/md/202411031201397.png)
 
 当前层与下一层交换
 
-![image-20241103120156536](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031201585.png)
+![image-20241103120156536](https://img.mdwind.online/md/202411031201585.png)
 
 当前层是否为空，不为空，则遍历，一方面，把元素对应的值压入vector\<int>，另一方面，把元素子节点压入下一层
 
-![image-20241103120237097](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031202145.png)
+![image-20241103120237097](https://img.mdwind.online/md/202411031202145.png)
 
-![image-20241103120258112](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031202160.png)
+![image-20241103120258112](https://img.mdwind.online/md/202411031202160.png)
 
 当前层遍历结束，清空
 
-![](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031203479.png)
+![](https://img.mdwind.online/md/202411031203479.png)
 
 将vector\<int>压入vector\<vector\<int>>，并清空
 
-![image-20241103120442868](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031204914.png)
+![image-20241103120442868](https://img.mdwind.online/md/202411031204914.png)
 
 当前层与下一层交换
 
-![image-20241103120442868](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411031204914.png)
+![image-20241103120442868](https://img.mdwind.online/md/202411031204914.png)
 
 当前层为空，返回，退出，结束
 
@@ -525,17 +525,17 @@ public:
 
 为了对表达式中的各个部分进行区分，我们使用vextor\<string>的形式来存储表达式
 
-![image-20241103203450456](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411032034632.png)
+![image-20241103203450456](https://img.mdwind.online/md/202411032034632.png)
 
 数字直接压入`vector<string>`
 
-![image-20241103203843227](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411032038288.png)
+![image-20241103203843227](https://img.mdwind.online/md/202411032038288.png)
 
 当遍历到的元素为操作符时，若satck就为空，则直接压入其中
 
-![image-20241103204027651](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411032040739.png)
+![image-20241103204027651](https://img.mdwind.online/md/202411032040739.png)
 
-![image-20241103204222300](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411032042354.png)
+![image-20241103204222300](https://img.mdwind.online/md/202411032042354.png)
 
 stack不为空，当前元素又是操作符时，需要比较优先级
 
@@ -543,15 +543,15 @@ stack不为空，当前元素又是操作符时，需要比较优先级
 
 当栈顶操作符优先级低于或者等于元素操作符时，说明栈顶操作符不先使用操作数，所以它不用出栈，之后再把元素操作符压入栈中
 
-![image-20241103204828393](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411032048447.png)
+![image-20241103204828393](https://img.mdwind.online/md/202411032048447.png)
 
-![image-20241103204858831](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411032048881.png)
+![image-20241103204858831](https://img.mdwind.online/md/202411032048881.png)
 
 元素遍历完后，将栈中数据压入vector\<string>
 
-![image-20241103205012116](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411032050175.png)
+![image-20241103205012116](https://img.mdwind.online/md/202411032050175.png)
 
-![image-20241103205053217](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411032050277.png)
+![image-20241103205053217](https://img.mdwind.online/md/202411032050277.png)
 
 如果遇到括号，则将括号中的部分以子问题的形式进行递归迭代。
 
@@ -559,27 +559,27 @@ stack不为空，当前元素又是操作符时，需要比较优先级
 
 括号中的部分以子问题形式递归解决
 
-![image-20241103205448846](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411032054252.png)
+![image-20241103205448846](https://img.mdwind.online/md/202411032054252.png)
 
 接口
 
-![image-20241103205546522](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411032055905.png)
+![image-20241103205546522](https://img.mdwind.online/md/202411032055905.png)
 
-![image-20241103205620155](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411032056553.png)
+![image-20241103205620155](https://img.mdwind.online/md/202411032056553.png)
 
 匹配器用于对`()`进行匹配
 
-![image-20241103205813063](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411032058403.png)
+![image-20241103205813063](https://img.mdwind.online/md/202411032058403.png)
 
 括号匹配模块
 
-![image-20241103210102112](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411032101644.png)
+![image-20241103210102112](https://img.mdwind.online/md/202411032101644.png)
 
 栈顶操作符和元素操作符的优先级比较
 
-![image-20241103210223356](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411032102804.png)
+![image-20241103210223356](https://img.mdwind.online/md/202411032102804.png)
 
-![image-20241103210344594](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411032103675.png)
+![image-20241103210344594](https://img.mdwind.online/md/202411032103675.png)
 
 题目当中只要求计算后缀表达式，不需要转换
 
@@ -678,7 +678,7 @@ private:
 
 至于`deque`，它是个四不像，有很多的接口，但效率都没能发挥到极致
 
-![image-20241103214455455](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411032144606.png)
+![image-20241103214455455](https://img.mdwind.online/md/202411032144606.png)
 
 `deque`是`vector`和`list`的妥协版，从宏观上看，`deque`由一个个地址并不连续的节点构成，从细节上看，它的节点像是一个小的`vector`
 
@@ -688,7 +688,7 @@ private:
 
 不过这种组织形式使得它的迭代器较为复杂，有四个成员：`cur`指向当前位置，`first  last`指向节点小数组首尾，`node`指向中控数组对应的节点。
 
-![image-20241104084326489](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411040843696.png)
+![image-20241104084326489](https://img.mdwind.online/md/202411040843696.png)
 
 这种组织形式尽管复杂，但实际易懂，比如仅凭上面的一张图，就可以大致看出`deque`迭代器的迭代方式。
 
@@ -726,7 +726,7 @@ int main()
 }
 ```
 
-![image-20241104085634328](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411040856749.png)
+![image-20241104085634328](https://img.mdwind.online/md/202411040856749.png)
 
 
 
