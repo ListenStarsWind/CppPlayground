@@ -42,7 +42,7 @@ T add(const T& n1, const T& n2)
 
 它能跑的动吗？很明显，不行。注意它是`error LNK`，是链接错误。
 
-![image-20241113083634739](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411130836920.png)
+![image-20241113083634739](https://img.mdwind.online/md/202411130836920.png)
 
 这是为什么呢？这就和编译原理有关了。
 
@@ -110,11 +110,11 @@ void f(const int& a, const int& b)
 
 其它地方都没变，但已经可以运行了。
 
-![image-20241113085750241](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411130857631.png)
+![image-20241113085750241](https://img.mdwind.online/md/202411130857631.png)
 
 也就是说，模版不支持分离编译的根本原因是因为编译是多个文件并行进行的，编译器不会把一个文件编译一半就跳到另一个文件上，所以就不会有实例化的定义，它自然会出错。
 
-![image-20241113093704949](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411130937037.png)
+![image-20241113093704949](https://img.mdwind.online/md/202411130937037.png)
 
 为什么不支持串行编译呢？因为以后我们写的一个项目，最起码有几十个文件，如果编译器在编译时在文件里跳来跳去，效率就太低了。
 
@@ -122,7 +122,7 @@ void f(const int& a, const int& b)
 
 有什么解决方案呢？这些解决方案从根本上来说都是在`template.cpp`里实例化出需要的定义就行，刚才我们是通过在`template.cpp`里使用一个`add(const int&, const int&)`示例化出的，我们也可以手动实例化。
 
-![image-20241113091033424](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411130910118.png)
+![image-20241113091033424](https://img.mdwind.online/md/202411130910118.png)
 
 记住，显式实例化是这样写的：
 
@@ -168,13 +168,13 @@ int main()
 
 同样是链接错误：
 
-![image-20241113092214115](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411130922838.png)
+![image-20241113092214115](https://img.mdwind.online/md/202411130922838.png)
 
-![image-20241113092228732](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411130922785.png)
+![image-20241113092228732](https://img.mdwind.online/md/202411130922785.png)
 
 也很简单，在定义文件里实例化出一个具体的类就行了。
 
-![image-20241113092642020](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202411130926457.png)
+![image-20241113092642020](https://img.mdwind.online/md/202411130926457.png)
 
 ```cpp
 template

@@ -189,7 +189,7 @@ int main()
 
 下面找个[题目](https://leetcode.cn/problems/valid-parentheses/description/)做
 
-![image-20240809124344340](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408091243592.png)
+![image-20240809124344340](https://img.mdwind.online/md/202408091243592.png)
 
 这个用栈解决，既容易，也好理解。思路很简单。遇到左括号的字符，即"(""[""{"时，执行入栈操作，当遇到右括号的字符时，弹出一个字符，去拿弹出的字符与读到的右括号字符比对一下，看看是不是配对的。
 
@@ -312,7 +312,7 @@ bool isValid(char* s) {
 
 队列：只允许在一端进行插入数据操作，在另一端进行删除数据操作的特殊线性表，队列具有先进先出FIFO(First In First Out) 入队列：进行插入操作的一端称为**队尾** 出队列：进行删除操作的一端称为**队头**  。
 
-![image-20240812092542464](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408120925555.png)
+![image-20240812092542464](https://img.mdwind.online/md/202408120925555.png)
 
 队列和栈可就不一样了，如果入栈顺序是1234，出栈顺序可不一定是1234，比如，可以先让12入栈，再让2出栈，再让34入栈，再让431出栈，这样出栈顺序就是2431,；而队列出队顺序就一定是1234.
 
