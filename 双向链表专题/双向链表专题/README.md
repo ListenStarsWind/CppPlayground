@@ -12,11 +12,11 @@
 
 单链表的结构：
 
-![image-20240712122603901](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202407121226074.png)
+![image-20240712122603901](https://img.mdwind.online/md/202407121226074.png)
 
 双向链表的结构：
 
-![image-20240712122655834](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202407121226884.png)
+![image-20240712122655834](https://img.mdwind.online/md/202407121226884.png)
 
 其中的head节点是哨兵位或者说头节点，仅起引导作用，不存储数据；`d1 d2 d3`节点存储有效数据。
 
@@ -82,13 +82,13 @@ void test1()
 }
 ```
 
-![image-20240712140225762](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202407121402987.png)
+![image-20240712140225762](https://img.mdwind.online/md/202407121402987.png)
 
-![image-20240712140352748](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202407121403978.png)
+![image-20240712140352748](https://img.mdwind.online/md/202407121403978.png)
 
-![image-20240712140503861](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202407121405074.png)
+![image-20240712140503861](https://img.mdwind.online/md/202407121405074.png)
 
-![image-20240712140535684](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202407121405885.png)
+![image-20240712140535684](https://img.mdwind.online/md/202407121405885.png)
 
 测试通过。
 
@@ -154,7 +154,7 @@ void PrintfDList(DListNode* phead)
 }
 ```
 
-![image-20240712145117021](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202407121451165.png)
+![image-20240712145117021](https://img.mdwind.online/md/202407121451165.png)
 
 测试通过。
 
@@ -162,7 +162,7 @@ void PrintfDList(DListNode* phead)
 
 注意，这里的头指的是存储有效数据节点的前面，而不是头结点的前面。
 
-![image-20240712122655834](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202407121226884.png)
+![image-20240712122655834](https://img.mdwind.online/md/202407121226884.png)
 
 就这张图来说，是`d1`前面。
 
@@ -193,7 +193,7 @@ void test3()
 }
 ```
 
-![image-20240712150343404](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202407121503523.png)
+![image-20240712150343404](https://img.mdwind.online/md/202407121503523.png)
 
 测试通过。
 
@@ -249,7 +249,7 @@ void test4()
 }
 ```
 
-![image-20240712153556086](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202407121535190.png)
+![image-20240712153556086](https://img.mdwind.online/md/202407121535190.png)
 
 测试通过
 
@@ -305,7 +305,7 @@ void test5()
 }
 ```
 
-![image-20240712155234074](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202407121552179.png)
+![image-20240712155234074](https://img.mdwind.online/md/202407121552179.png)
 
 测试通过。
 
@@ -348,7 +348,7 @@ void test6()
 }
 ```
 
-![image-20240712161407767](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202407121614908.png)
+![image-20240712161407767](https://img.mdwind.online/md/202407121614908.png)
 
 测试通过。
 
@@ -402,7 +402,7 @@ void InAfSpe(DListNode* pos, DListDataType x)
 }
 ```
 
-![image-20240712163333194](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202407121633307.png)
+![image-20240712163333194](https://img.mdwind.online/md/202407121633307.png)
 
 成功
 
@@ -442,7 +442,7 @@ void test8()
 }
 ```
 
-![image-20240712164507438](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202407121645555.png)
+![image-20240712164507438](https://img.mdwind.online/md/202407121645555.png)
 
 测试通过
 
@@ -482,7 +482,7 @@ void test9()
 }
 ```
 
-![image-20240712171103809](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202407121711914.png)
+![image-20240712171103809](https://img.mdwind.online/md/202407121711914.png)
 
 测试通过。
 
@@ -551,7 +551,7 @@ void test10()
 }
 ```
 
-![image-20240712172353209](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202407121723317.png)
+![image-20240712172353209](https://img.mdwind.online/md/202407121723317.png)
 
 通过测试。
 
@@ -598,12 +598,12 @@ void test11()
 }
 ```
 
-![image-20240712180237988](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202407121802277.png)
+![image-20240712180237988](https://img.mdwind.online/md/202407121802277.png)
 
-![image-20240712180421704](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202407121804931.png)
+![image-20240712180421704](https://img.mdwind.online/md/202407121804931.png)
 
-![image-20240712180520024](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202407121805226.png)
+![image-20240712180520024](https://img.mdwind.online/md/202407121805226.png)
 
-![image-20240712180539996](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202407121805200.png)
+![image-20240712180539996](https://img.mdwind.online/md/202407121805200.png)
 
 测试通过。

@@ -4,7 +4,7 @@
 
 在讲二叉树之前，需要对“树”这种数据结构有一些了解。如下图，是一棵"树"。
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408141422337.png)
+![绘图1](https://img.mdwind.online/md/202408141422337.png)
 
 ------
 
@@ -128,9 +128,9 @@ forest：中文译作森林。
 
 最后一个方法一般人想不出来，所以压轴登场。它也是最优的方法。在这个方法里，指针域被定死成两个指针，一个指针指向First child node，另一个指针指向Next sibling node，在这个方法中，各个节点的组织形式已经不是树了，而是一张网。如下图所示。
 
-![image-20240814182947329](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408141829481.png)
+![image-20240814182947329](https://img.mdwind.online/md/202408141829481.png)
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408150822184.png)
+![绘图1](https://img.mdwind.online/md/202408150822184.png)
 
 
 
@@ -140,15 +140,15 @@ forest：中文译作森林。
 
 在日常生活中，最常见的树就是电脑的文件系统。对于Linux来说，其文件系统就是一棵树，而Windows的文件系统则是森林。
 
-![image-20240815084137491](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408150841708.png)
+![image-20240815084137491](https://img.mdwind.online/md/202408150841708.png)
 
 比如这台电脑，就有一些盘，每个盘就是一棵树，点击一个盘，就可以看到这个盘下的子树，这些子树以文件夹的形式呈现。它们之间是兄弟关系。
 
-![image-20240815084450052](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408150844312.png)
+![image-20240815084450052](https://img.mdwind.online/md/202408150844312.png)
 
 下面的是Linux文件系统
 
-![image-20240815085021111](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408150850247.png)
+![image-20240815085021111](https://img.mdwind.online/md/202408150850247.png)
 
 -------
 
@@ -158,11 +158,11 @@ forest：中文译作森林。
 
 二叉树是树的一种。在二叉树中，节点的最大度为2。除此之外，二叉树的子树有左右之分，次序不能颠倒。
 
-![image-20240815090404391](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408150904501.png)
+![image-20240815090404391](https://img.mdwind.online/md/202408150904501.png)
 
 注意：对于任意的二叉树都是由以下几种情况复合而成的：  
 
-![image-20240815090508389](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408150905442.png)
+![image-20240815090508389](https://img.mdwind.online/md/202408150905442.png)
 
 -------
 
@@ -172,11 +172,11 @@ forest：中文译作森林。
 
 比如这就是一个完全二叉树
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408150919206.png)
+![绘图1](https://img.mdwind.online/md/202408150919206.png)
 
 这就不是完全二叉树
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408150921949.png)
+![绘图1](https://img.mdwind.online/md/202408150921949.png)
 
 现在问题来了，该如何计算节点最多的完全二叉树节点数目。
 
@@ -215,7 +215,7 @@ $$
 
 满二叉树是完全二叉树的一种。顾名思义，满二叉树就是满的完全二叉树，也就是上面说的节点个数最多的完全二叉树。
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408150921949.png)
+![绘图1](https://img.mdwind.online/md/202408150921949.png)
 
 #### 实现二叉树
 
@@ -244,7 +244,7 @@ Parent = \frac{Child - 1}{2}
 $$
 
 
-![image-20240815110919830](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408151109977.png)
+![image-20240815110919830](https://img.mdwind.online/md/202408151109977.png)
 
 从中可以看到，这种组织形式更适合完全二叉树。
 
@@ -256,7 +256,7 @@ $$
 
 对于大（根）堆，其中的双亲节点中的数据要大于或等于子节点中的。对于小（根）堆，其中双亲节点中的数据要小于或等于子节点。
 
-![image-20240815112731835](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408151127967.png)
+![image-20240815112731835](https://img.mdwind.online/md/202408151127967.png)
 
 注意，对于物理结构的顺序表来说，这个顺序表不是有序顺序表。
 
@@ -399,21 +399,21 @@ static void HeapDilatation(pHeap pH)
 
 如何进行调整呢？比如说，现在有一个小堆：
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408151636686.png)
+![绘图1](https://img.mdwind.online/md/202408151636686.png)
 
 
 
 现在要插入一个“6”，可以看到，插入之后，次序关系被破坏了
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408151638006.png)
+![绘图1](https://img.mdwind.online/md/202408151638006.png)
 
 这时就需要调整，调整起来也很简单，交换一下数据就行
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408151640140.png)
+![绘图1](https://img.mdwind.online/md/202408151640140.png)
 
 交换之后，发现2,3层的关系正确了，1,2层关系又被破坏了，所以需要再调整
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408151642462.png)
+![绘图1](https://img.mdwind.online/md/202408151642462.png)
 
 现在已经调整到根节点了，因此不需要调整了。
 
@@ -577,19 +577,19 @@ bool rule(HeapData child, HeapData parent)
 
 还是以[ 32, 50, 60, 100, 65, 70]为例。
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408191421683.png)
+![绘图1](https://img.mdwind.online/md/202408191421683.png)
 
 先首尾交换，再删尾节点
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408191423555.png)
+![绘图1](https://img.mdwind.online/md/202408191423555.png)
 
 可以看到，只有一二层间的关系被破坏了。接下来就是向下调整，先看初始节点（在这里是根节点）的两个子节点，看一下它们两个中谁更适合做双亲节点。怎么看呢？用上面刚刚写出的函数`rule`来判断。比如这里，根节点的子节点[50]\[60]中[50]更适合做双亲节点，所以就选[50]，接下来，再拿这个[50]和它的双亲节点[70]用`rule`判断一下，看看目前它俩现在是否符合规则。不符合，就交换。
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408191432308.png)
+![绘图1](https://img.mdwind.online/md/202408191432308.png)
 
 现在，一二两层的关系已经被修复好了。二三层的关系可能被破坏了，再重复一下上面的步骤。
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408191436944.png)
+![绘图1](https://img.mdwind.online/md/202408191436944.png)
 
 现在找不到子节点了，那就调整完了。
 
@@ -757,7 +757,7 @@ void test3()
 }
 ```
 
-![image-20240819155108797](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408191551910.png)
+![image-20240819155108797](https://img.mdwind.online/md/202408191551910.png)
 
 看这结果是不是有点排序的感觉？但这还不是排序，只不过是打印。排序是输入一个乱序数据结构（一般是数组），然后输出一个对应的有序数据结构。
 
@@ -803,7 +803,7 @@ void test4()
 }
 ```
 
-![image-20240819165141095](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408191651265.png)
+![image-20240819165141095](https://img.mdwind.online/md/202408191651265.png)
 
 看，在小堆模式下，得到的是升序数组。当然，简单粗暴是有代价的，从时间复杂度上来看，这种方法是先把一堆数据从一个地方拷贝到另一个地方，这样拷贝来拷贝去，麻烦。从空间复杂度来说，这种方法要新建堆，这新堆的大小大概率还比原数组大，浪费。
 
@@ -813,45 +813,45 @@ void test4()
 
 还是这个数组{ 65,100,70,32,50,60 }
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201002844.png)
+![绘图1](https://img.mdwind.online/md/202408201002844.png)
 
 我们用一个指针，叫什么呢？就叫"current"吧，我们把"current"与数组起始地址间的部分称为“堆部分”；"current"与数组末尾地址间的部分称为“非堆部分”，下面为了区分，我们把“堆部分”标注为橙色，“非堆部分”标注为蓝色。
 
 “current”最初应该在哪里呢？它应该指向“1”处，因为只有一个节点，所以无法比较相对大小，因此前面部分就自然而言成了堆。
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201004664.png)
+![绘图1](https://img.mdwind.online/md/202408201004664.png)
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201004294.png)
+![绘图1](https://img.mdwind.online/md/202408201004294.png)
 
 之后，再把"current"向后移动一位，以移动后的"current"为初始地址（或者说子节点）进行向上调整，经过向上调整之后，前面部分就符合rule，于是就成了堆。
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201005099.png)
+![绘图1](https://img.mdwind.online/md/202408201005099.png)
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201006475.png)
+![绘图1](https://img.mdwind.online/md/202408201006475.png)
 
 第二次迭代
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201007553.png)
+![绘图1](https://img.mdwind.online/md/202408201007553.png)
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201008904.png)
+![绘图1](https://img.mdwind.online/md/202408201008904.png)
 
 第三次迭代
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201010662.png)
+![绘图1](https://img.mdwind.online/md/202408201010662.png)
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201011633.png)
+![绘图1](https://img.mdwind.online/md/202408201011633.png)
 
 第四次迭代
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201013544.png)
+![绘图1](https://img.mdwind.online/md/202408201013544.png)
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201013349.png)
+![绘图1](https://img.mdwind.online/md/202408201013349.png)
 
 第五次迭代
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201015025.png)
+![绘图1](https://img.mdwind.online/md/202408201015025.png)
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201015479.png)
+![绘图1](https://img.mdwind.online/md/202408201015479.png)
 
 这就是上面的向上调整和向下调整算法要有三个接口：数组首元素地址，数组大小，起始下标，而不用一个`pH`了事的原因，这样可以让算法变得更加灵活，这两个调整算法不仅可以用于插入删除，也可以用于堆排序。
 
@@ -865,41 +865,41 @@ void test4()
 
 如果要排降序数组呢？对于一个小根堆来说，根节点就是最小值，现在要找第二小的值（也只能找第二小的值），为了找第二小的值，我们把现在的数组首尾元素交换，恰巧降序数组的最后一个元素要的就是最小值，之后为了保护这个最小值，我们把数组的大小减一，不把它视为数组的有效部分；然后以调整后的根节点为起始地址，经过向下调整后，找到第二小的数。为了便于区分，橙色代表数组的可操作部分（有效部分），蓝色代表数组的不可操作部分。
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201039546.png)
+![绘图1](https://img.mdwind.online/md/202408201039546.png)
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201039771.png)
+![绘图1](https://img.mdwind.online/md/202408201039771.png)
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201040297.png)
+![绘图1](https://img.mdwind.online/md/202408201040297.png)
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201041351.png)
+![绘图1](https://img.mdwind.online/md/202408201041351.png)
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201044629.png)
+![绘图1](https://img.mdwind.online/md/202408201044629.png)
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201044162.png)
+![绘图1](https://img.mdwind.online/md/202408201044162.png)
 
 第二次迭代
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201047491.png)
+![绘图1](https://img.mdwind.online/md/202408201047491.png)
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201047476.png)
+![绘图1](https://img.mdwind.online/md/202408201047476.png)
 
 第三次迭代
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201049248.png)
+![绘图1](https://img.mdwind.online/md/202408201049248.png)
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201049340.png)
+![绘图1](https://img.mdwind.online/md/202408201049340.png)
 
 第四次迭代
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201051248.png)
+![绘图1](https://img.mdwind.online/md/202408201051248.png)
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201052994.png)
+![绘图1](https://img.mdwind.online/md/202408201052994.png)
 
 第五次迭代
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201053494.png)
+![绘图1](https://img.mdwind.online/md/202408201053494.png)
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201053276.png)
+![绘图1](https://img.mdwind.online/md/202408201053276.png)
 
 就剩一个元素了，那就不用调整了。跳出循环。
 
@@ -938,11 +938,11 @@ void test5()
 }
 ```
 
-![image-20240820105839001](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201058147.png)
+![image-20240820105839001](https://img.mdwind.online/md/202408201058147.png)
 
 和测试中的打印不同，这里小根堆输出的是降序数组，那要是大根堆模式呢？
 
-![image-20240820110104105](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408201101268.png)
+![image-20240820110104105](https://img.mdwind.online/md/202408201101268.png)
 
 那就是升序数组了。
 
@@ -952,29 +952,29 @@ void test5()
 
 首先我们需要明白，不论向上调整还是向下调整，其前提都是调整区域的大框架还是堆。而当节点只有一个时，由于无法进行比较，所以单就一个节点一定是堆，所以在上面的向上调整过程中，起始下标从堆的第二层开始；那对于向下调整来说，起始位置就在倒数第二层的最后一个节点，或者说，堆最后一个节点的双亲节点处。为便于区分，下图中把绿色部分视为将要被调整的子树，把蓝色部分视为还未调整的部分，橙色部分视为已经被调整符合堆规则的部分。
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408211428366.png)
+![绘图1](https://img.mdwind.online/md/202408211428366.png)
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408211429038.png)
+![绘图1](https://img.mdwind.online/md/202408211429038.png)
 
 调整之后就变成了
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408211430310.png)
+![绘图1](https://img.mdwind.online/md/202408211430310.png)
 
 然后起始下标减减，就来到了之前起始下标的兄弟节点
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408211432798.png)
+![绘图1](https://img.mdwind.online/md/202408211432798.png)
 
 调整一下
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408211433178.png)
+![绘图1](https://img.mdwind.online/md/202408211433178.png)
 
 再减减，就来到了上一层。
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408211435303.png)
+![绘图1](https://img.mdwind.online/md/202408211435303.png)
 
 调整之后
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408211440014.png)
+![绘图1](https://img.mdwind.online/md/202408211440014.png)
 
 起始位置到根节点了，那就跳出循环。
 
@@ -1011,7 +1011,7 @@ void test6()
 }
 ```
 
-![image-20240821144838933](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408211448077.png)
+![image-20240821144838933](https://img.mdwind.online/md/202408211448077.png)
 
 既然有多个堆排序，那就用复杂度比较一下，第一个堆排序就不比较了，就是模仿打印逻辑的那个。
 
@@ -1028,7 +1028,7 @@ $$
 H(N) = log_2(N+1)
 $$
 
-![绘图1](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408211506373.png)
+![绘图1](https://img.mdwind.online/md/202408211506373.png)
 
 第一层，有$2^{1-1}$个节点，每个节点最多调整$H-1$次
 
@@ -1350,7 +1350,7 @@ void test8()
 
 <video src="https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408221200993.mp4"></video>
 
-![image-20240822120126884](https://md-wind.oss-cn-nanjing.aliyuncs.com/md/202408221201065.png)
+![image-20240822120126884](https://img.mdwind.online/md/202408221201065.png)
 
 # 完
 
